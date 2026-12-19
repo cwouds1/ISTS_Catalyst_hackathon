@@ -1,7 +1,8 @@
 import { getLang, setLang, applyLang, t, errText } from "./i18n.js";
+import { uploadPhoto } from "./photo.js";
 import { permsDone, markPermsDone, askLocation, askCamera, secureOk } from "./device.js";
 const $ = (id) => document.getElementById(id);
-const IDS = { lang: "lang-view", login: "login-form", signup: "signup-form", forgot: "forgot-form", recovery: "recovery-view", photo: "photo-view", terms: "terms-view", perms: "perms-view" };
+const IDS = { lang: "lang-view", login: "login-form", signup: "signup-form", forgot: "forgot-form", recovery: "recovery-view", photo: "photo-view", terms: "terms-view", perms: "perms-view", stay: "stay-view" };
 const show = (which) => Object.entries(IDS).forEach(([v, id]) => $(id).classList.toggle("hidden", v !== which));
 
 // Already logged in: go on to the app (or to the terms screen if they haven't accepted yet).
@@ -20,12 +21,13 @@ show(getLang() ? "login" : "lang");
 
 // After logging in or signing up: show the Terms first if they haven't been accepted, then continue to `next`.
 const goNext = (next) => (next === "photo" ? show("photo") : finish());
-let me = null;
+let me = null, fresh = false;   // fresh = they just logged in / signed up (not an automatic resume)
+const toApp = () => (fresh ? show("stay") : (location.href = "/home.html"));
 // Last step before the app: ask for location / camera / phone-sharing once on this device.
 async function finish() {
   const r = await fetch("/api/me"); if (!r.ok) return show("login");
   me = (await r.json()).user;
-  if (permsDone(me.id)) return (location.href = "/home.html");
+  if (permsDone(me.id)) return toApp();
   $("perm-insecure").classList.toggle("hidden", secureOk());
   $("perm-phone").checked = true;
   show("perms");
@@ -37,9 +39,15 @@ $("perm-allow").onclick = () => busy($("perms-view"), async () => {
   setSt("perm-cam-st", await askCamera());
   await post("/api/consent", { sharePhone: $("perm-phone").checked });
   markPermsDone(me.id);
-  setTimeout(() => (location.href = "/home.html"), 1100);
+  setTimeout(toApp, 1100);
 });
-$("perm-skip").onclick = (e) => { e.preventDefault(); markPermsDone(me.id); location.href = "/home.html"; };
+$("perm-skip").onclick = (e) => { e.preventDefault(); markPermsDone(me.id); toApp(); };
+const stay = (keep) => busy($("stay-view"), async () => {
+  const r = await post("/api/session", { keep });
+  if (r.ok) location.href = "/home.html"; else fail($("stay-error"), r);
+});
+$("stay-yes").onclick = () => stay(true);
+$("stay-no").onclick = () => stay(false);
 let termsNext = "home";
 async function proceed(next) {
   const r = await fetch("/api/me");
@@ -89,7 +97,7 @@ $("login-form").onsubmit = (e) => { e.preventDefault(); busy(e.target, async () 
   if (!validEmail(email)) return (err.textContent = errText("invalid_email"));
   if (!$("login-password").value) return (err.textContent = errText("need_password"));
   const r = await post("/api/login", { email, password: $("login-password").value });
-  if (r.ok) return proceed("home");
+  if (r.ok) { fresh = true; return proceed("home"); }
   fail(err, r);
 }); };
 
@@ -110,6 +118,7 @@ $("signup-form").onsubmit = (e) => { e.preventDefault(); busy(e.target, async ()
 // The code is shown once; the user must confirm before continuing.
 let afterRecovery = "/home.html";
 function showRecovery(codes, isSignup = false) {
+  fresh = true;
   afterRecovery = isSignup ? "photo" : "/home.html";
   $("recovery-code").innerHTML = ""; codes.forEach((c) => { const d = document.createElement("div"); d.textContent = c; $("recovery-code").appendChild(d); });
   $("copy-code").textContent = t("copy");
@@ -119,30 +128,14 @@ $("copy-code").onclick = () => navigator.clipboard?.writeText([...$("recovery-co
 $("saved-btn").onclick = () => proceed(afterRecovery === "photo" ? "photo" : "home");
 
 // ---- optional profile photo: shrink to a 512px square JPEG in the browser, then upload
-const toJpeg = (file) => new Promise((resolve, reject) => {
-  const img = new Image(), url = URL.createObjectURL(file);
-  img.onload = () => {
-    const side = Math.min(img.naturalWidth, img.naturalHeight), size = Math.min(512, side);
-    const c = document.createElement("canvas"); c.width = c.height = size;
-    c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
-    URL.revokeObjectURL(url);
-    c.toBlob((b) => (b ? resolve(b) : reject()), "image/jpeg", 0.85);
-  };
-  img.onerror = reject; img.src = url;
-});
 $("photo-pick").onclick = () => $("photo-input").click();
 $("photo-input").onchange = async () => {
   const err = $("photo-error"); err.textContent = "";
   const f = $("photo-input").files[0]; if (!f) return;
-  if (!f.type.startsWith("image/")) return (err.textContent = errText("bad_image"));
-  try {
-    const blob = await toJpeg(f);
-    const r = await fetch("/api/avatar", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) return (err.textContent = j.code ? errText(j.code) : errText("server"));
-    $("avatar-preview").style.backgroundImage = `url(${j.avatar_url})`;
-    $("photo-continue").hidden = false; $("photo-skip").classList.add("hidden");
-  } catch { err.textContent = errText("bad_image"); }
+  const r = await uploadPhoto(f);
+  if (!r.ok) return (err.textContent = errText(r.code || "server"));
+  $("avatar-preview").style.backgroundImage = `url(${r.avatar_url})`; $("avatar-preview").classList.remove("no-photo");
+  $("photo-continue").hidden = false; $("photo-skip").classList.add("hidden");
 };
 $("photo-continue").onclick = () => finish();
 $("photo-skip").onclick = (e) => { e.preventDefault(); finish(); };

@@ -1,6 +1,8 @@
-import { applyLang, t } from "./i18n.js";
+import { applyLang, t, errText } from "./i18n.js";
 import { permsDone } from "./device.js";
 import { connect } from "./store.js";
+import { uploadPhoto, removePhoto } from "./photo.js";
+import { toast } from "./ui.js";
 const $ = (id) => document.getElementById(id);
 applyLang();
 
@@ -8,12 +10,16 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   if (!user.terms_accepted_at) return (location.href = "/");        // must accept the terms first
   if (!permsDone(user.id)) return (location.href = "/");            // first time on this device: ask for permissions
   document.body.hidden = false;
-  const initial = user.display_name.trim().charAt(0).toUpperCase();
-  // Profile picture button: photo if there is one, otherwise the first letter of the name.
-  const btn = $("me-avatar");
-  if (user.avatar_url) btn.style.backgroundImage = `url(${user.avatar_url})`; else btn.textContent = initial;
-  const big = $("pp-photo");
-  if (user.avatar_url) big.style.backgroundImage = `url(${user.avatar_url})`; else { big.textContent = initial; big.classList.add("no-photo"); }
+  // Profile picture: the photo, or a default silhouette. Used by the top-right button, the panel and the big view.
+  const btn = $("me-avatar"), big = $("pp-photo"), pic = $("photo-big");
+  const setBg = (e, url) => { e.style.backgroundImage = url ? `url(${url})` : ""; e.classList.toggle("no-photo", !url); };
+  const showPhoto = () => {
+    setBg(btn, user.avatar_url); setBg(big, user.avatar_url); setBg(pic, user.avatar_url);
+    $("pp-edit").textContent = t(user.avatar_url ? "editPhoto" : "addPhoto");
+    $("pp-remove").hidden = !user.avatar_url;
+    big.setAttribute("aria-label", t(user.avatar_url ? "viewPhoto" : "addPhoto"));
+  };
+  showPhoto();
   $("pp-name").textContent = user.display_name;
   $("pp-email").textContent = user.email;
   $("pp-phone").textContent = user.phone || "-";
@@ -31,13 +37,28 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   // Click the picture for a large, clear view.
   const po = $("photo-overlay"), pb = $("photo-box");
   const closePhoto = () => { po.classList.remove("show"); po.inert = true; po.setAttribute("aria-hidden", "true"); };
+  // Click the picture: view it large. With the default picture, clicking opens the file chooser instead.
+  const pick = () => $("pp-file").click();
   big.onclick = (e) => {
     e.stopPropagation();
-    const pic = $("photo-big");
-    pic.style.backgroundImage = user.avatar_url ? `url(${user.avatar_url})` : ""; pic.textContent = user.avatar_url ? "" : initial;
-    pic.classList.toggle("no-photo", !user.avatar_url);
+    if (!user.avatar_url) return pick();
     $("photo-name").textContent = user.display_name;
     po.inert = false; po.setAttribute("aria-hidden", "false"); po.classList.add("show");
+  };
+  $("pp-edit").onclick = (e) => { e.stopPropagation(); pick(); };
+  $("pp-file").onchange = async () => {
+    const f = $("pp-file").files[0]; $("pp-file").value = ""; $("pp-error").textContent = "";
+    if (!f) return;
+    $("pp-edit").disabled = true;
+    const r = await uploadPhoto(f);
+    $("pp-edit").disabled = false;
+    if (!r.ok) return ($("pp-error").textContent = errText(r.code || "server"));
+    user.avatar_url = r.avatar_url; showPhoto(); toast(t("photoUpdated"));
+  };
+  $("pp-remove").onclick = async (e) => {
+    e.stopPropagation();
+    const r = await removePhoto();
+    if (r.ok) { user.avatar_url = null; showPhoto(); toast(t("photoRemoved")); }
   };
   po.addEventListener("click", (e) => { if (!pb.contains(e.target)) closePhoto(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (po.classList.contains("show")) closePhoto(); else toggle(false); } });

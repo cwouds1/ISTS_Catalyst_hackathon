@@ -23,8 +23,9 @@ async function rawBody(req, max) {
   return Buffer.concat(chunks);
 }
 const cookieToken = (req) => /(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie || "")?.[1];
+// maxAge undefined -> a session cookie (gone when the browser closes); 0 -> delete it
 const setCookie = (res, token, maxAge) =>
-  res.setHeader("Set-Cookie", `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}`);
+  res.setHeader("Set-Cookie", `sid=${token}; HttpOnly; SameSite=Lax; Path=/${maxAge === undefined ? "" : `; Max-Age=${maxAge}`}`);
 const json = (res, status, body) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
 async function body(req) {
   let n = 0, chunks = [];
@@ -98,9 +99,15 @@ async function api(req, res, path) {
     if (!u) throw new auth.HttpError(401, "Not logged in", "not_logged_in");
     auth.acceptTerms(u.id, b); return json(res, 200, { ok: true });
   }
-  if (path === "/api/signup") { const { token, recoveryCodes } = auth.signup(b); setCookie(res, token, 604800); return json(res, 200, { ok: true, recoveryCodes }); }
-  if (path === "/api/forgot") { const { token, recoveryCodes } = auth.resetPassword(b); setCookie(res, token, 604800); return json(res, 200, { ok: true, recoveryCodes }); }
-  if (path === "/api/login") { const { token } = auth.login(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }
+  if (path === "/api/session") {     // "Keep me signed in?" answer
+    const tok = cookieToken(req);
+    if (!auth.userFromToken(tok)) throw new auth.HttpError(401, "Not logged in", "not_logged_in");
+    const secs = auth.setKeep(tok, b.keep === true);
+    setCookie(res, tok, b.keep === true ? secs : undefined); return json(res, 200, { ok: true });
+  }
+  if (path === "/api/signup") { const { token, recoveryCodes } = auth.signup(b); setCookie(res, token); return json(res, 200, { ok: true, recoveryCodes }); }
+  if (path === "/api/forgot") { const { token, recoveryCodes } = auth.resetPassword(b); setCookie(res, token); return json(res, 200, { ok: true, recoveryCodes }); }
+  if (path === "/api/login") { const { token } = auth.login(b); setCookie(res, token); return json(res, 200, { ok: true }); }
   if (path === "/api/logout") { auth.logout(cookieToken(req)); setCookie(res, "", 0); return json(res, 200, { ok: true }); }
   throw new auth.HttpError(404, "Not found", "not_found");
 }

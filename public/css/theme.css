@@ -75,3 +75,9 @@ input[type="date"] { color: var(--ink); min-height: 43px; }
 .perm-phone { cursor: pointer; }
 .perm-phone input { width: 20px; height: 20px; margin: 0; padding: 0; flex: none; accent-color: var(--primary); cursor: pointer; }
 .warn { font-size: 12px; line-height: 1.4; color: #92400e; background: #fef3c7; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+.no-photo, .pp-big.no-photo, .photo-big.no-photo, .avatar-preview.no-photo, .avatar-bubble.no-photo { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23c9cfdb'/%3E%3Ccircle cx='50' cy='38' r='18' fill='%23fff'/%3E%3Cpath d='M14 100c0-22 16-36 36-36s36 14 36 36z' fill='%23fff'/%3E%3C/svg%3E") !important; background-size: cover; background-color: #c9cfdb; font-size: 0; }
+.avatar-preview.no-photo::before { content: none; }
+.pp-actions { display: flex; align-items: center; justify-content: center; gap: 14px; margin: -4px 0 12px; }
+.link-btn { border: 0; background: none; color: var(--danger); font: 600 12px system-ui, sans-serif; cursor: pointer; padding: 4px; }
+.link-btn:hover { text-decoration: underline; }
+.link-btn[hidden] { display: none; }

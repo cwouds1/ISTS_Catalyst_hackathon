@@ -4,7 +4,8 @@ import { unlinkSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SESSION_MS = 7 * 24 * 3600 * 1000;
+const SESSION_MS = 12 * 3600 * 1000;            // default: until the browser closes (max 12 h)
+const KEEP_MS = 30 * 24 * 3600 * 1000;          // "keep me signed in"
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -119,5 +120,10 @@ export function userFromToken(token) {
   const s = db.prepare("SELECT user_id, expires_at FROM sessions WHERE token_hash=?").get(sha(token));
   if (!s || new Date(s.expires_at) < new Date()) return null;
   return db.prepare("SELECT id,email,display_name,phone,language,avatar_url,date_of_birth,terms_accepted_at,share_phone FROM users WHERE id=? AND status='active'").get(s.user_id) || null;
+}
+export function setKeep(token, keep) {
+  const ms = keep ? KEEP_MS : SESSION_MS;
+  db.prepare("UPDATE sessions SET expires_at=? WHERE token_hash=?").run(new Date(Date.now() + ms).toISOString(), sha(token));
+  return Math.floor(ms / 1000);
 }
 export const logout = (token) => token && db.prepare("DELETE FROM sessions WHERE token_hash=?").run(sha(token));

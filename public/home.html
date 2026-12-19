@@ -139,6 +139,12 @@
   <section class="profile-panel hidden" id="profile-panel" role="dialog" aria-labelledby="pp-title">
     <h2 id="pp-title" data-i18n="myDetails"></h2>
     <button type="button" class="avatar-preview pp-big" id="pp-photo" aria-label="View photo"></button>
+    <div class="pp-actions">
+      <button type="button" class="mini-btn" id="pp-edit"></button>
+      <button type="button" class="link-btn" id="pp-remove" data-i18n="removePhoto"></button>
+    </div>
+    <input type="file" id="pp-file" accept="image/*" hidden>
+    <p class="error" id="pp-error" role="alert"></p>
     <dl>
       <dt data-i18n="lblName"></dt><dd id="pp-name"></dd>
       <dt data-i18n="lblEmail"></dt><dd id="pp-email"></dd>

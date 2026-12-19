@@ -99,11 +99,21 @@
       <a href="#" class="switch" id="perm-skip" data-i18n="permSkip"></a>
     </section>
 
+    <!-- Keep me signed in? -->
+    <section id="stay-view" class="view hidden">
+      <h1 data-i18n="stayTitle"></h1>
+      <p class="hint" style="margin-bottom:16px" data-i18n="stayText"></p>
+      <p class="error" id="stay-error" role="alert"></p>
+      <button type="button" class="btn" id="stay-yes" data-i18n="stayYes"></button>
+      <button type="button" class="btn ghost" id="stay-no" data-i18n="stayNo"></button>
+      <p class="hint" style="margin-top:12px" data-i18n="stayNote"></p>
+    </section>
+
     <!-- Optional profile photo, shown right after sign-up -->
     <section id="photo-view" class="view hidden">
       <h1 data-i18n="photoTitle"></h1>
       <p class="hint" data-i18n="photoText"></p>
-      <div class="avatar-preview" id="avatar-preview"></div>
+      <div class="avatar-preview no-photo" id="avatar-preview"></div>
       <input type="file" id="photo-input" accept="image/*" hidden>
       <button type="button" class="btn ghost" id="photo-pick" data-i18n="upload"></button>
       <p class="error" id="photo-error" role="alert"></p>

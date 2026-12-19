@@ -220,3 +220,17 @@ body.profile-open .notif-area { display: none; }
 .photo-big { width: min(78vw, 340px); height: min(78vw, 340px); border-radius: 50%; margin: 0 auto 14px; background: #e8ebf2 center/cover no-repeat;
   border: 6px solid #fff; box-shadow: 0 20px 50px rgba(0, 0, 0, .4); display: grid; place-items: center; font-size: 120px; font-weight: 700; color: #fff; }
 .photo-name { color: #fff; font-weight: 700; font-size: 18px; text-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+
+/* ---------- Settings inside the profile panel ---------- */
+.profile-panel { max-height: calc(100vh - 72px); overflow-y: auto; }
+.pp-sec { margin: 16px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.pp-perm { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 13px; }
+.pp-perm em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); }
+.pp-perm em.ok { color: #157347; } .pp-perm em.bad { color: var(--danger); }
+.pp-switch { cursor: pointer; }
+.pp-switch input { width: 18px; height: 18px; margin: 0; padding: 0; flex: none; accent-color: var(--primary); cursor: pointer; }
+.profile-panel .mini-btn.wide { margin-top: 8px; }
+.profile-panel .hint { font-size: 11px; line-height: 1.4; margin: 8px 0 0; }
+.logout-btn { width: 100%; margin-top: 14px; padding: 10px; border-radius: 999px; border: 1.5px solid var(--danger); background: #fff; color: var(--danger);
+  font: 700 13px system-ui, sans-serif; cursor: pointer; transition: background .15s; }
+.logout-btn:hover { background: #fdecea; }

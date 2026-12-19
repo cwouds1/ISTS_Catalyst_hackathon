@@ -1,6 +1,6 @@
 import { getLang, setLang, applyLang, t, errText } from "./i18n.js";
 import { uploadPhoto } from "./photo.js";
-import { permsDone, markPermsDone, askLocation, askCamera, secureOk } from "./device.js";
+import { permsDone, markPermsDone, askAll, secureOk } from "./device.js";
 const $ = (id) => document.getElementById(id);
 const IDS = { lang: "lang-view", login: "login-form", signup: "signup-form", forgot: "forgot-form", recovery: "recovery-view", photo: "photo-view", terms: "terms-view", perms: "perms-view", stay: "stay-view" };
 const show = (which) => Object.entries(IDS).forEach(([v, id]) => $(id).classList.toggle("hidden", v !== which));
@@ -35,8 +35,7 @@ async function finish() {
 const ST = { granted: ["stGranted", "ok"], denied: ["stDenied", "bad"], unavailable: ["stUnavailable", "bad"] };
 const setSt = (id, v) => { const e = $(id); e.textContent = t(ST[v][0]); e.className = "perm-st " + ST[v][1]; };
 $("perm-allow").onclick = () => busy($("perms-view"), async () => {
-  setSt("perm-loc-st", await askLocation());
-  setSt("perm-cam-st", await askCamera());
+  await askAll((k, v) => setSt(`perm-${k}-st`, v));            // "Allow all": location, camera, microphone
   await post("/api/consent", { sharePhone: $("perm-phone").checked });
   markPermsDone(me.id);
   setTimeout(toApp, 1100);

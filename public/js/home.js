@@ -1,5 +1,5 @@
 import { applyLang, t, errText } from "./i18n.js";
-import { permsDone } from "./device.js";
+import { permsDone, askAll, permState, secureOk } from "./device.js";
 import { connect } from "./store.js";
 import { uploadPhoto, removePhoto } from "./photo.js";
 import { toast } from "./ui.js";
@@ -62,6 +62,21 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   };
   po.addEventListener("click", (e) => { if (!pb.contains(e.target)) closePhoto(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (po.classList.contains("show")) closePhoto(); else toggle(false); } });
+
+  // ---- Permissions (part of settings): status, "Allow all", and the phone-number switch
+  const ST = { granted: ["stGranted", "ok"], denied: ["stDenied", "bad"], unavailable: ["stUnavailable", "bad"], prompt: ["stNotAsked", ""] };
+  const setSt = (k, v) => { const e = $(`pp-${k}-st`); e.textContent = t(ST[v][0]); e.className = ST[v][1]; };
+  const refreshPerms = async () => { for (const k of ["loc", "cam", "mic"]) setSt(k, await permState(k)); };
+  $("pp-phone").checked = !!user.share_phone;
+  $("pp-phone").onchange = () => fetch("/api/consent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sharePhone: $("pp-phone").checked }) });
+  $("pp-perm-note").textContent = secureOk() ? t("permNote") : t("permInsecure");
+  $("pp-allow").onclick = async (e) => {
+    e.stopPropagation(); $("pp-allow").disabled = true;
+    await askAll((k, v) => setSt(k, v));
+    $("pp-phone").checked = true; $("pp-phone").dispatchEvent(new Event("change"));   // "all" includes sharing the phone number
+    $("pp-allow").disabled = false; toast(t("permsDone"));
+  };
+  refreshPerms();
 
   connect();                                                        // load jobs/notifications and stay live
 }).catch(() => (location.href = "/"));

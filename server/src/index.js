@@ -9,7 +9,7 @@ import { addClient } from "./events.js";
 import https from "node:https";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 const pub = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
 const PORT = Number(process.env.PORT || 3000), HOST = process.env.HOST || "::";
@@ -112,8 +112,15 @@ async function api(req, res, path) {
   throw new auth.HttpError(404, "Not found", "not_found");
 }
 
+let httpsPort = 0;   // set once the HTTPS listener is up
 const handler = async (req, res) => {
   try {
+    // Phones only allow location/camera/microphone on https:// pages: send any non-localhost visitor on plain http to https.
+    const hostName = (req.headers.host || "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+    if (httpsPort && !req.socket.encrypted && hostName && !["localhost", "127.0.0.1", "::1"].includes(hostName)) {
+      res.writeHead(307, { Location: `https://${hostName.includes(":") ? `[${hostName}]` : hostName}:${httpsPort}${req.url}` });
+      return res.end();
+    }
     const path = new URL(req.url, "http://x").pathname;
     if (path.startsWith("/api/")) return await api(req, res, path);
     const file = normalize(join(pub, path === "/" ? "index.html" : path));
@@ -138,11 +145,16 @@ const HTTPS_PORT = Number(process.env.HTTPS_PORT || 3443);
 try {
   const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "tls"), key = join(dir, "key.pem"), cert = join(dir, "cert.pem");
   const lan = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i.address);
-  if (!existsSync(key) || !existsSync(cert)) {
+  // The certificate must list this computer's current Wi-Fi addresses; make a new one whenever they change.
+  const san = ["DNS:localhost", "IP:127.0.0.1", ...lan.map((a) => "IP:" + a)].join(","), marker = join(dir, "san.txt");
+  if (!existsSync(key) || !existsSync(cert) || !existsSync(marker) || readFileSync(marker, "utf8") !== san) {
     mkdirSync(dir, { recursive: true });
-    const san = ["DNS:localhost", "IP:127.0.0.1", ...lan.map((a) => "IP:" + a)].join(",");
-    execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "365", "-subj", "/CN=localhost", "-addext", "subjectAltName=" + san], { stdio: "ignore" });
+    execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "365", "-subj", "/CN=Sathi Sewa", "-addext", "subjectAltName=" + san], { stdio: "ignore" });
+    writeFileSync(marker, san);
   }
-  https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, handler).listen(HTTPS_PORT, HOST, () =>
-    console.log(`HTTPS (self-signed) running: https://localhost:${HTTPS_PORT}${lan[0] ? `  and  https://${lan[0]}:${HTTPS_PORT}` : ""}`));
+  https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, handler).listen(HTTPS_PORT, HOST, () => {
+    httpsPort = HTTPS_PORT;
+    console.log(`HTTPS (self-signed) running: https://localhost:${HTTPS_PORT}${lan[0] ? `  and  https://${lan[0]}:${HTTPS_PORT}` : ""}`);
+    if (lan[0]) console.log(`\nOn a phone (same Wi-Fi) open:  http://${lan[0]}:${PORT}   (it switches to https automatically; accept the one-time warning)`);
+  });
 } catch (e) { console.log("HTTPS not started:", e.message.split("\n")[0]); }

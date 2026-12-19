@@ -10,8 +10,6 @@
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/app.css">
   <style>
-    #logout { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }
-    #logout:hover { text-decoration: underline; }
     .profile-panel { top: 56px; position: fixed; }
   </style>
 </head>
@@ -25,7 +23,6 @@
         <button class="mode-btn" role="tab" id="tab-apply" aria-selected="false" aria-controls="mode-apply" data-mode="apply" data-i18n="modeApply"></button>
       </nav>
       <div class="account">
-        <button id="logout" data-i18n="logout"></button>
         <button class="avatar-bubble" id="me-avatar" aria-label="My details" aria-expanded="false"></button>
       </div>
     </header>
@@ -152,6 +149,14 @@
       <dt data-i18n="lblDob"></dt><dd id="pp-dob"></dd>
       <dt data-i18n="lblLang"></dt><dd id="pp-lang"></dd>
     </dl>
+    <h3 class="pp-sec" data-i18n="permsTitle"></h3>
+    <div class="pp-perm"><span>📍 <span data-i18n="permLoc"></span></span><em id="pp-loc-st"></em></div>
+    <div class="pp-perm"><span>📷 <span data-i18n="permCam"></span></span><em id="pp-cam-st"></em></div>
+    <div class="pp-perm"><span>🎤 <span data-i18n="permMic"></span></span><em id="pp-mic-st"></em></div>
+    <label class="pp-perm pp-switch"><span>📞 <span data-i18n="permPhone"></span></span><input type="checkbox" id="pp-phone"></label>
+    <button type="button" class="mini-btn wide" id="pp-allow" data-i18n="permAllowAll"></button>
+    <p class="hint" id="pp-perm-note"></p>
+    <button type="button" class="logout-btn" id="logout" data-i18n="logout"></button>
   </section>
   <!-- Job description pop-up: opens when a posted job is clicked -->
   <div class="overlay" id="job-overlay" inert aria-hidden="true">

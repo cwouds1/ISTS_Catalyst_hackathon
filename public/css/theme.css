@@ -81,3 +81,9 @@ input[type="date"] { color: var(--ink); min-height: 43px; }
 .link-btn { border: 0; background: none; color: var(--danger); font: 600 12px system-ui, sans-serif; cursor: pointer; padding: 4px; }
 .link-btn:hover { text-decoration: underline; }
 .link-btn[hidden] { display: none; }
+/* Checkboxes: clear box, visible tick when on (the global input style removed the native one) */
+html input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; padding: 0; margin: 0; flex: none;
+  border: 2px solid #9aa3b2; border-radius: 6px; background: #fff; display: inline-grid; place-content: center; cursor: pointer; transition: background .15s, border-color .15s; }
+html input[type="checkbox"]:checked { background: var(--primary); border-color: var(--primary); }
+html input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
+html input[type="checkbox"]:focus-visible { box-shadow: 0 0 0 3px rgba(13, 148, 136, .3); }

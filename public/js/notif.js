@@ -38,7 +38,12 @@ function card(n) {
   }
   return c;
 }
+// Keep the cards just under the top bar (so the mode tabs and the profile picture stay clickable, also on phones).
+const header = document.querySelector(".header");
+const place = () => (area.style.top = Math.round(header.getBoundingClientRect().bottom + 6) + "px");
+addEventListener("resize", place);
 function render() {
+  place();
   area.textContent = "";
   state.notifications.forEach((n) => area.append(card(n)));
   avatar.classList.toggle("has-notif", state.notifications.length > 0);

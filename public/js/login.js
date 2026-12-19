@@ -123,7 +123,18 @@ function showRecovery(codes, isSignup = false) {
   $("copy-code").textContent = t("copy");
   show("recovery");
 }
-$("copy-code").onclick = () => navigator.clipboard?.writeText([...$("recovery-code").children].map((d) => d.textContent).join("\n")).then(() => ($("copy-code").textContent = t("copied")));
+$("copy-code").onclick = async () => {
+  const text = [...$("recovery-code").children].map((d) => d.textContent).join("\n");
+  let done = false;
+  try { await navigator.clipboard.writeText(text); done = true; } catch {}
+  if (!done) {                                   // clipboard blocked (plain http, permissions…): copy via a temporary text box
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0;top:0";
+    document.body.append(ta); ta.select();
+    try { done = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  $("copy-code").textContent = t(done ? "copied" : "copyFail");
+};
 $("saved-btn").onclick = () => proceed(afterRecovery === "photo" ? "photo" : "home");
 
 // ---- optional profile photo: shrink to a 512px square JPEG in the browser, then upload

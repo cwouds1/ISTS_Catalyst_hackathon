@@ -67,13 +67,13 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   const ST = { granted: ["stGranted", "ok"], denied: ["stDenied", "bad"], unavailable: ["stUnavailable", "bad"], prompt: ["stNotAsked", ""] };
   const setSt = (k, v) => { const e = $(`pp-${k}-st`); e.textContent = t(ST[v][0]); e.className = ST[v][1]; };
   const refreshPerms = async () => { for (const k of ["loc", "cam", "mic"]) setSt(k, await permState(k)); };
-  $("pp-phone").checked = !!user.share_phone;
-  $("pp-phone").onchange = () => fetch("/api/consent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sharePhone: $("pp-phone").checked }) });
+  $("pp-share").checked = !!user.share_phone;
+  $("pp-share").onchange = () => fetch("/api/consent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sharePhone: $("pp-share").checked }) });
   $("pp-perm-note").textContent = secureOk() ? t("permNote") : t("permInsecure");
   $("pp-allow").onclick = async (e) => {
     e.stopPropagation(); $("pp-allow").disabled = true;
     await askAll((k, v) => setSt(k, v));
-    $("pp-phone").checked = true; $("pp-phone").dispatchEvent(new Event("change"));   // "all" includes sharing the phone number
+    $("pp-share").checked = true; $("pp-share").dispatchEvent(new Event("change"));   // "all" includes sharing the phone number
     $("pp-allow").disabled = false; toast(t("permsDone"));
   };
   refreshPerms();

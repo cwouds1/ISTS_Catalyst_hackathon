@@ -234,3 +234,6 @@ body.profile-open .notif-area { display: none; }
 .logout-btn { width: 100%; margin-top: 14px; padding: 10px; border-radius: 999px; border: 1.5px solid var(--danger); background: #fff; color: var(--danger);
   font: 700 13px system-ui, sans-serif; cursor: pointer; transition: background .15s; }
 .logout-btn:hover { background: #fdecea; }
+.logout-btn { position: sticky; bottom: 0; box-shadow: 0 -10px 12px -6px #fff; }
+.profile-panel { padding-bottom: 0; }
+.logout-btn { margin-bottom: 14px; }

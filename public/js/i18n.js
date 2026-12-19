@@ -31,6 +31,7 @@ const DICT = {
     "v.dur": "Enter a duration between 5 minutes and 24 hours.", "v.close": "Enter how long applications stay open (up to 30 days).",
     "v.pay": "Enter a valid payment amount in NPR.", "v.dest": "Enter the task destination.", "v.photos": "Up to 5 photos, images only.",
     lblLocation: "Location", lblTime: "Time estimate for the whole work", noNotes: "No additional notes.",
+    deleteJob: "Delete this job", confirmTitle: "Are you sure?", confirmText: "This job will be removed from Currently Posted Jobs.", delete: "Delete", deleted: "Job deleted.",
     "err.invalid_name": "Enter your name.", "err.invalid_email": "Enter a valid email address.",
     "err.invalid_phone": "Enter a valid Nepal mobile number (e.g. 98XXXXXXXX).",
     "err.weak_password": "Password must be at least 8 characters.", "err.need_password": "Enter your password.",
@@ -70,6 +71,7 @@ const DICT = {
     "v.dur": "५ मिनेटदेखि २४ घण्टासम्मको समय लेख्नुहोस्।", "v.close": "आवेदन कति समय खुला रहने लेख्नुहोस् (३० दिनसम्म)।",
     "v.pay": "रुपैयाँमा मान्य रकम लेख्नुहोस्।", "v.dest": "काम गर्ने ठाउँ लेख्नुहोस्।", "v.photos": "बढीमा ५ वटा फोटो, फोटो मात्र।",
     lblLocation: "स्थान", lblTime: "पूरा कामको अनुमानित समय", noNotes: "थप टिप्पणी छैन।",
+    deleteJob: "यो काम मेटाउनुहोस्", confirmTitle: "के तपाईं पक्का हुनुहुन्छ?", confirmText: "यो काम हाल राखिएका कामहरूको सूचीबाट हटाइनेछ।", delete: "मेटाउनुहोस्", deleted: "काम मेटाइयो।",
     "err.invalid_name": "कृपया आफ्नो नाम लेख्नुहोस्।", "err.invalid_email": "मान्य इमेल ठेगाना लेख्नुहोस्।",
     "err.invalid_phone": "मान्य नेपाली मोबाइल नम्बर लेख्नुहोस् (जस्तै 98XXXXXXXX)।",
     "err.weak_password": "पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।", "err.need_password": "आफ्नो पासवर्ड लेख्नुहोस्।",
@@ -86,5 +88,7 @@ export const errText = (code) => t("err." + code);
 export function applyLang() {
   document.documentElement.lang = getLang() || "en";
   document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
   document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
 }

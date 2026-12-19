@@ -90,12 +90,26 @@ body[data-mode="apply"] { --m: #4f46e5; --mdark: #4338ca; --tint: #ececfd; }
   box-shadow: 0 20px 50px rgba(17, 24, 39, .3); outline: none; transform: translateY(14px) scale(.94); opacity: .6;
   transition: transform .32s cubic-bezier(.2, .8, .2, 1), opacity .28s ease; }
 .overlay.show .job-modal { transform: none; opacity: 1; }
-.job-modal h3 { font-size: 18px; margin-bottom: 4px; word-break: break-word; }
+.job-modal { position: relative; }
+.job-modal h3 { font-size: 18px; margin-bottom: 4px; word-break: break-word; padding-right: 40px; }
+.trash-btn { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: transparent; color: #d92d20; cursor: pointer; transition: background .15s, transform .15s; }
+.trash-btn:hover, .trash-btn:focus-visible { background: #fde4e1; transform: scale(1.08); outline: none; }
 .jm-meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
 .jm-desc { font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin-bottom: 8px; }
 .job-modal dt { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-top: 14px; }
 .job-modal dd { margin: 3px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
-@media (prefers-reduced-motion: reduce) { .overlay, .job-modal, .dsheet { transition: none !important; } }
+.overlay.confirm { z-index: 50; background: rgba(17, 24, 39, .25); }
+.confirm-box { width: 100%; max-width: 330px; background: #fff; border-radius: 18px; padding: 22px 22px 18px; text-align: center; outline: none;
+  box-shadow: 0 18px 44px rgba(17, 24, 39, .35); transform: translateY(10px) scale(.92); opacity: .6;
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .25s ease; }
+.overlay.confirm.show .confirm-box { transform: none; opacity: 1; }
+.confirm-box h4 { font-size: 16px; margin-bottom: 6px; }
+.confirm-box p { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 18px; }
+.cf-actions { display: flex; justify-content: center; gap: 10px; }
+.btn2.danger { background: #d92d20; color: #fff; }
+.btn2.danger:hover { background: #b42318; }
+@media (prefers-reduced-motion: reduce) { .overlay, .job-modal, .confirm-box, .dsheet { transition: none !important; } }
 
 @media (max-width: 760px) {
   .dbody { grid-template-columns: 1fr; gap: 20px; }

@@ -119,9 +119,9 @@ function durationText(min) {
   return `${n} ${unit}`;
 }
 const overlay = $("job-overlay"), modal = $("job-modal");
-let lastFocus = null;
+let lastFocus = null, current = null;
 function openJob(j, from) {
-  lastFocus = from;
+  lastFocus = from; current = j;
   $("jm-title").textContent = j.title;
   $("jm-meta").textContent = metaOf(j);
   $("jm-desc").textContent = j.desc;
@@ -140,7 +140,31 @@ function closeJob() {
 }
 // Clicking anywhere outside the description box closes it; clicks inside do not.
 overlay.addEventListener("click", (e) => { if (!modal.contains(e.target)) closeJob(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeJob(); });
+
+/* ---------------- Delete a job (with "Are you sure?") ---------------- */
+const cfOverlay = $("confirm-overlay"), cfBox = $("confirm-box");
+const confirmOpen = () => cfOverlay.classList.contains("show");
+function openConfirm() {
+  cfOverlay.inert = false; cfOverlay.setAttribute("aria-hidden", "false");
+  cfOverlay.classList.add("show"); $("cf-cancel").focus({ preventScroll: true });
+}
+function closeConfirm() {
+  if (!confirmOpen()) return;
+  cfOverlay.classList.remove("show"); cfOverlay.inert = true; cfOverlay.setAttribute("aria-hidden", "true");
+  $("jm-trash").focus({ preventScroll: true });
+}
+$("jm-trash").addEventListener("click", openConfirm);
+$("cf-cancel").addEventListener("click", closeConfirm);
+cfOverlay.addEventListener("click", (e) => { if (!cfBox.contains(e.target)) closeConfirm(); });
+$("cf-delete").addEventListener("click", () => {
+  const i = jobs.indexOf(current);
+  if (i >= 0) jobs.splice(i, 1);
+  current = null; lastFocus = null;
+  cfOverlay.classList.remove("show"); cfOverlay.inert = true; cfOverlay.setAttribute("aria-hidden", "true");
+  closeJob(); renderJobs(); toast(t("deleted"));
+});
+// Esc closes the confirmation first, then the description box.
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") (confirmOpen() ? closeConfirm() : closeJob()); });
 
 let toastTimer;
 function toast(msg) {

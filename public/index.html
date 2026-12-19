@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sathi Sewa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+  <!-- Font loads in the background; the page never waits for it (works offline too) -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/theme.css">
 </head>
 <body class="plain-bg">
@@ -35,6 +36,8 @@
       <h1 data-i18n="signUp"></h1>
       <input type="text" id="signup-name" data-i18n-ph="fullName" autocomplete="name" required>
       <input type="email" id="signup-email" data-i18n-ph="email" autocomplete="email" required>
+      <label class="field-label" for="signup-dob" data-i18n="dobLabel"></label>
+      <input type="date" id="signup-dob" min="1900-01-01" autocomplete="bday" required>
       <input type="tel" id="signup-phone" data-i18n-ph="phone" autocomplete="tel" inputmode="tel" required>
       <input type="password" id="signup-password" data-i18n-ph="passwordNew" autocomplete="new-password" required>
       <p class="error" id="signup-error" role="alert"></p>
@@ -61,6 +64,26 @@
       <div class="code-box" id="recovery-code"></div>
       <button type="button" class="btn ghost" id="copy-code" data-i18n="copy"></button>
       <button type="button" class="btn" id="saved-btn" data-i18n="savedBtn"></button>
+    </section>
+
+    <!-- Terms and Conditions: must be accepted before using the app -->
+    <section id="terms-view" class="view hidden">
+      <h1 data-i18n="termsTitle"></h1>
+      <p class="hint" style="margin-bottom:10px" data-i18n="termsIntro"></p>
+      <div class="terms-box" tabindex="0">
+        <h4 data-i18n="t1h"></h4><p data-i18n="t1b"></p>
+        <h4 data-i18n="t2h"></h4><p data-i18n="t2b"></p>
+        <h4 data-i18n="t3h"></h4><p data-i18n="t3b"></p>
+        <h4 data-i18n="t4h"></h4><p data-i18n="t4b"></p>
+        <h4 data-i18n="t5h"></h4><p data-i18n="t5b"></p>
+        <h4 data-i18n="t6h"></h4><p data-i18n="t6b"></p>
+        <h4 data-i18n="t7h"></h4><p data-i18n="t7b"></p>
+      </div>
+      <label class="check"><input type="checkbox" id="terms-accept"><span data-i18n="cbAccept"></span></label>
+      <label class="check"><input type="checkbox" id="terms-age"><span data-i18n="cbAge"></span></label>
+      <p class="error" id="terms-error" role="alert"></p>
+      <button type="button" class="btn" id="terms-btn" data-i18n="acceptBtn" disabled></button>
+      <a href="#" class="switch" id="terms-decline" data-i18n="declineLogout"></a>
     </section>
 
     <!-- Optional profile photo, shown right after sign-up -->

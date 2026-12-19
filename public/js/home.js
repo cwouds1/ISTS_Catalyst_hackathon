@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 applyLang();
 
 fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ user }) => {
+  if (!user.terms_accepted_at) return (location.href = "/");   // must accept the terms first
   document.body.hidden = false;
   // Profile picture button: photo if there is one, otherwise the first letter of the name.
   const btn = $("me-avatar");
@@ -12,6 +13,7 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   $("pp-name").textContent = user.display_name;
   $("pp-email").textContent = user.email;
   $("pp-phone").textContent = user.phone || "-";
+  $("pp-dob").textContent = user.date_of_birth || "-";
   $("pp-lang").textContent = user.language === "ne" ? "नेपाली" : "English";
 
   const panel = $("profile-panel");

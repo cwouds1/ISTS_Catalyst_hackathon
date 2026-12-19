@@ -62,6 +62,11 @@ async function api(req, res, path) {
   }
   if (req.method !== "POST") throw new auth.HttpError(404, "Not found", "not_found");
   const b = await body(req);
+  if (path === "/api/terms") {
+    const u = auth.userFromToken(cookieToken(req));
+    if (!u) throw new auth.HttpError(401, "Not logged in", "not_logged_in");
+    auth.acceptTerms(u.id, b); return json(res, 200, { ok: true });
+  }
   if (path === "/api/signup") { const { token, recoveryCodes } = auth.signup(b); setCookie(res, token, 604800); return json(res, 200, { ok: true, recoveryCodes }); }
   if (path === "/api/forgot") { const { token, recoveryCodes } = auth.resetPassword(b); setCookie(res, token, 604800); return json(res, 200, { ok: true, recoveryCodes }); }
   if (path === "/api/login") { const { token } = auth.login(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }

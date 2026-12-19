@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sathi Sewa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+  <!-- Font loads in the background; the page never waits for it (works offline too) -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/app.css">
   <style>
@@ -142,6 +143,7 @@
       <dt data-i18n="lblName"></dt><dd id="pp-name"></dd>
       <dt data-i18n="lblEmail"></dt><dd id="pp-email"></dd>
       <dt data-i18n="lblPhone"></dt><dd id="pp-phone"></dd>
+      <dt data-i18n="lblDob"></dt><dd id="pp-dob"></dd>
       <dt data-i18n="lblLang"></dt><dd id="pp-lang"></dd>
     </dl>
   </section>

@@ -34,18 +34,38 @@ function replaceExisting(email, phone) {
   }
 }
 
-export function signup({ name, email, phone, password, language }) {
+const MIN_AGE = 16;
+// Returns the normalised YYYY-MM-DD, or throws. Must be a real past date and the person must be at least 16.
+function checkDob(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ""));
+  if (!m) throw new HttpError(400, "Enter a valid date of birth.", "invalid_dob");
+  const [y, mo, d] = [+m[1], +m[2], +m[3]], dt = new Date(Date.UTC(y, mo - 1, d)), now = new Date();
+  if (y < 1900 || dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d || dt > now)
+    throw new HttpError(400, "Enter a valid date of birth.", "invalid_dob");
+  let age = now.getUTCFullYear() - y;
+  if (now.getUTCMonth() < mo - 1 || (now.getUTCMonth() === mo - 1 && now.getUTCDate() < d)) age--;
+  if (age < MIN_AGE) throw new HttpError(400, "You must be at least 16 years old.", "under_age");
+  return v;
+}
+
+export function acceptTerms(userId, { accept, over16 }) {
+  if (accept !== true || over16 !== true) throw new HttpError(400, "Tick both boxes to continue.", "terms_required");
+  db.prepare("UPDATE users SET terms_accepted_at=datetime('now') WHERE id=?").run(userId);
+}
+
+export function signup({ name, email, phone, password, language, dateOfBirth }) {
   name = String(name || "").trim(); email = String(email || "").trim().toLowerCase();
   const p = normalizePhone(phone);
   if (name.length < 2 || name.length > 60) throw new HttpError(400, "Enter your name.", "invalid_name");
   if (!validEmail(email)) throw new HttpError(400, "Enter a valid email address.", "invalid_email");
   if (!p) throw new HttpError(400, "Enter a valid Nepal mobile number.", "invalid_phone");
   if (typeof password !== "string" || password.length < 8 || password.length > 200) throw new HttpError(400, "Password must be at least 8 characters.", "weak_password");
+  const dob = checkDob(dateOfBirth);
   if (process.env.TEST_MODE === "1") replaceExisting(email, p);   // test only: re-registering replaces the old account
   if (db.prepare("SELECT 1 FROM users WHERE email=?").get(email)) throw new HttpError(409, "An account with this email already exists.", "email_taken");
   if (db.prepare("SELECT 1 FROM users WHERE phone=?").get(p)) throw new HttpError(409, "This phone number is already registered.", "phone_taken");
   const recoveryCodes = newRecoveryCodes();
-  const r = db.prepare("INSERT INTO users(email,password_hash,display_name,phone,language,recovery_hash) VALUES(?,?,?,?,?,?)").run(email, hashPassword(password), name, p, language === "ne" ? "ne" : "en", hashCodes(recoveryCodes));
+  const r = db.prepare("INSERT INTO users(email,password_hash,display_name,phone,language,recovery_hash,date_of_birth) VALUES(?,?,?,?,?,?,?)").run(email, hashPassword(password), name, p, language === "ne" ? "ne" : "en", hashCodes(recoveryCodes), dob);
   return { ...newSession(Number(r.lastInsertRowid)), recoveryCodes };
 }
 
@@ -89,6 +109,6 @@ export function userFromToken(token) {
   if (!token) return null;
   const s = db.prepare("SELECT user_id, expires_at FROM sessions WHERE token_hash=?").get(sha(token));
   if (!s || new Date(s.expires_at) < new Date()) return null;
-  return db.prepare("SELECT id,email,display_name,phone,language,avatar_url FROM users WHERE id=? AND status='active'").get(s.user_id) || null;
+  return db.prepare("SELECT id,email,display_name,phone,language,avatar_url,date_of_birth,terms_accepted_at FROM users WHERE id=? AND status='active'").get(s.user_id) || null;
 }
 export const logout = (token) => token && db.prepare("DELETE FROM sessions WHERE token_hash=?").run(sha(token));

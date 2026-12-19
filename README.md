@@ -1,24 +1,61 @@
-# Community Task Marketplace
+# Sathi Sewa: Real-time Community Task Marketplace
 
-Real-time, mobile-first marketplace where people post small jobs and nearby workers apply.
-Stack: vanilla JS + Leaflet frontend, Node.js server, SQLite, WebSockets. English and Nepali.
+**Team Triforge** · ISTS Catalyst Hackathon
 
-## Status
-Phase 1 (architecture + database) complete. Login and sign-up (email, phone, password) work. No email verification or password reset. See `docs/ARCHITECTURE.md`.
+![Sathi Sewa](docs/screenshots/12-route-to-the-poster-desktop.jpg)
 
-## Run locally
+## Problem
+Many people in Nepal are jobless or under-employed, while households around them need small jobs done (carrying,
+repairs, cleaning, gardening, tutoring, deliveries). They find each other only by word of mouth: there is no quick,
+trustworthy way to say "I need help here, now" or "I can work near here, today", and no way to see who is nearby.
+
+## Solution
+**Sathi Sewa** is a mobile-first website with two modes on one live OpenStreetMap map, in **English and Nepali**:
+
+* **Looking for Help**: post a task (details, pay, photos, place) and accept one of the people who apply.
+* **Apply to Help**: search nearby jobs, see details and photos, apply, and, once accepted, get **directions** to the job.
+
+You are the dot in the middle of the map (blue / red); others show only as **approximate** areas. After a job is accepted
+the helper gets a route and the poster follows the helper's live position, only between the two of them. When the work is
+done the poster presses **Completed** and both people rate each other, building an average rating and "jobs done" count.
+
+Highlights: live updates on all devices · 300 m–3 km search radius · job photos · password recovery codes ·
+full Nepali interface · privacy by design (approximate locations) · single-file JSON database.
+
+## Set-up and run
+Requires **Node.js 22.5+**. No `npm install` needed (no runtime dependencies).
+
+```bash
+git clone https://github.com/cwouds1/ISTS_Catalyst_hackathon.git
+cd ISTS_Catalyst_hackathon
+cp .env.example .env      # optional
+npm start
 ```
-npm install
-cp .env.example .env        # optional
-npm start                   # http://localhost:3000
+
+* Laptop: <http://localhost:3000>
+* Phone on the same Wi-Fi: open the `http://<computer-ip>:3000` address printed in the terminal; it switches to `https`
+  automatically (accept the one-time certificate warning), then allow location.
+* Set `TEST_MODE=1` in `.env` for demos (signing up again with the same email/phone replaces the account).
+* Reset all data: stop the server and delete `src/server/data/database.json` and `src/server/data/uploads/`.
+
+## Repository structure
+```
+├── README.md            this file
+├── documentation.pdf    full project documentation
+├── LICENSE              MIT
+├── .gitignore
+├── package.json         Node.js version + start script
+├── src/                 complete source code
+│   ├── server/          Node.js server (API, auth, jobs, live updates, JSON database, migrations)
+│   └── public/          the website (HTML, CSS, JavaScript, bundled Leaflet)
+├── hardware/            not applicable (software-only project)
+├── docs/                documentation.md, architecture.md, screenshots/, project spec
+└── assets/              logo source image
 ```
 
-## Phases
-1 Architecture & DB · 2 Auth & profiles · 3 Tasks · 4 Map & geolocation · 5 Applications & assignment ·
-6 Realtime · 7 Completion & reputation · 8 Notifications & moderation · 9 UI polish · 10 Testing & deploy
+## Documentation
+[`documentation.pdf`](documentation.pdf) · [`docs/documentation.md`](docs/documentation.md) ·
+[`docs/architecture.md`](docs/architecture.md) · [screenshots](docs/screenshots)
 
-## Test the Phase 1 schema (needs only sqlite3)
-```
-sqlite3 /tmp/test.db < server/migrations/001_init.sql
-```
-Copy `.env.example` to `.env` before running the server (Phase 2+). Node.js 20+ required from Phase 2.
+## License
+MIT, see [`LICENSE`](LICENSE). Map data © OpenStreetMap contributors; Leaflet is BSD-2-Clause.

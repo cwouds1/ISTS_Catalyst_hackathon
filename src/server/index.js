@@ -12,7 +12,7 @@ import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
-const pub = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
+const pub = join(dirname(fileURLToPath(import.meta.url)), "..", "public");     // src/public
 const PORT = Number(process.env.PORT || 3000), HOST = process.env.HOST || "::";
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
 
@@ -157,7 +157,7 @@ createServer(handler).listen(PORT, HOST, () => {
 // Optional HTTPS (self-signed): phones only allow location and camera on https:// addresses.
 const HTTPS_PORT = Number(process.env.HTTPS_PORT || 3443);
 try {
-  const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "tls"), key = join(dir, "key.pem"), cert = join(dir, "cert.pem");
+  const dir = join(dirname(fileURLToPath(import.meta.url)), "data", "tls"), key = join(dir, "key.pem"), cert = join(dir, "cert.pem");
   const lan = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i.address);
   // The certificate must list this computer's current Wi-Fi addresses; make a new one whenever they change.
   const san = ["DNS:localhost", "IP:127.0.0.1", ...lan.map((a) => "IP:" + a)].join(","), marker = join(dir, "san.txt");

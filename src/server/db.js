@@ -1,4 +1,4 @@
-// The database is ONE JSON FILE: server/data/database.json (override the path with DB_PATH).
+// The database is ONE JSON FILE: src/server/data/database.json (override the path with DB_PATH).
 // Every table is stored in it as a list of rows, and it is the only thing kept on disk.
 // To keep the existing queries, constraints and triggers working, an in-memory SQL engine is filled from the file at start
 // and the file is rewritten (atomically, with a .bak of the previous version) shortly after every change.
@@ -7,8 +7,8 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rename
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const dbPath = process.env.DB_PATH || join(root, "server", "data", "database.json");
+const here = dirname(fileURLToPath(import.meta.url));      // src/server
+export const dbPath = process.env.DB_PATH || join(here, "data", "database.json");
 export const dataDir = dirname(dbPath);          // uploaded photos live next to the database file
 mkdirSync(dataDir, { recursive: true });
 
@@ -16,7 +16,7 @@ const sql = new DatabaseSync(":memory:");
 sql.exec("PRAGMA foreign_keys = ON;");
 
 // ---- schema (built fresh in memory every start) ----
-const migDir = join(root, "server", "migrations");
+const migDir = join(here, "migrations");
 for (const f of readdirSync(migDir).filter((f) => f.endsWith(".sql")).sort()) {
   sql.exec("BEGIN");
   try { sql.exec(readFileSync(join(migDir, f), "utf8")); sql.exec("COMMIT"); }

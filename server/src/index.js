@@ -14,8 +14,8 @@ const setCookie = (res, token, maxAge) =>
 const json = (res, status, body) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
 async function body(req) {
   let n = 0, chunks = [];
-  for await (const c of req) { n += c.length; if (n > 20_000) throw new auth.HttpError(413, "Too large"); chunks.push(c); }
-  try { return JSON.parse(Buffer.concat(chunks).toString() || "{}"); } catch { throw new auth.HttpError(400, "Bad JSON"); }
+  for await (const c of req) { n += c.length; if (n > 20_000) throw new auth.HttpError(413, "Too large", "too_large"); chunks.push(c); }
+  try { return JSON.parse(Buffer.concat(chunks).toString() || "{}"); } catch { throw new auth.HttpError(400, "Bad JSON", "bad_json"); }
 }
 
 // Simple per-IP limiter on auth endpoints.
@@ -23,17 +23,17 @@ const hits = new Map();
 const limited = (ip) => { const t = Date.now(), a = (hits.get(ip) || []).filter((x) => t - x < 60_000); a.push(t); hits.set(ip, a); return a.length > 20; };
 
 async function api(req, res, path) {
-  if (req.method === "POST" && limited(req.socket.remoteAddress)) throw new auth.HttpError(429, "Too many requests. Try again in a minute.");
+  if (req.method === "POST" && limited(req.socket.remoteAddress)) throw new auth.HttpError(429, "Too many requests. Try again in a minute.", "rate_limited");
   if (req.method === "GET" && path === "/api/me") {
     const u = auth.userFromToken(cookieToken(req));
     return u ? json(res, 200, { user: u }) : json(res, 401, { error: "Not logged in" });
   }
-  if (req.method !== "POST") throw new auth.HttpError(404, "Not found");
+  if (req.method !== "POST") throw new auth.HttpError(404, "Not found", "not_found");
   const b = await body(req);
   if (path === "/api/signup") { const { token } = auth.signup(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }
   if (path === "/api/login") { const { token } = auth.login(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }
   if (path === "/api/logout") { auth.logout(cookieToken(req)); setCookie(res, "", 0); return json(res, 200, { ok: true }); }
-  throw new auth.HttpError(404, "Not found");
+  throw new auth.HttpError(404, "Not found", "not_found");
 }
 
 createServer(async (req, res) => {

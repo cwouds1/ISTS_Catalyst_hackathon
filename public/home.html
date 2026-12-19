@@ -4,17 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Home</title>
+  <link rel="stylesheet" href="css/theme.css">
   <style>
-    html, body { height: 100%; margin: 0; background: #fff; font-family: system-ui, sans-serif; }
-    #logout { position: fixed; top: 10px; right: 12px; font-size: 12px; color: #8a97b5; background: none; border: 0; cursor: pointer; }
+    body { background: #fff; }
+    #logout { position: fixed; top: 10px; right: 12px; font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }
     #logout:hover { text-decoration: underline; }
   </style>
 </head>
 <body hidden>
   <!-- Blank workspace: new features go here. -->
   <main id="app"></main>
-  <button id="logout">Log out</button>
-  <script>
+  <button id="logout" data-i18n="logout"></button>
+  <script type="module">
+    import { applyLang } from "./js/i18n.js";
+    applyLang();
     // Only logged-in users may see this page.
     fetch("/api/me").then((r) => { if (!r.ok) throw 0; document.body.hidden = false; }).catch(() => (location.href = "/"));
     document.getElementById("logout").onclick = () =>

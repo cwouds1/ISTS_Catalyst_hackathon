@@ -3,34 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login</title>
-  <link rel="stylesheet" href="css/login.css">
+  <title>Welcome / स्वागत छ</title>
+  <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
+<body class="gradient-bg">
   <main class="card">
-    <!-- Login view -->
-    <form id="login-form" class="view" novalidate>
-      <h1>Login</h1>
-      <input type="email" id="login-email" placeholder="email address" autocomplete="email" required>
-      <input type="password" id="login-password" placeholder="password" autocomplete="current-password" required>
+    <!-- Step 1: choose language (shown until a language is chosen) -->
+    <section id="lang-view" class="view hidden">
+      <h1>Choose your language<br>भाषा छान्नुहोस्</h1>
+      <button class="btn lang-btn" data-lang="en">English</button>
+      <button class="btn lang-btn alt" data-lang="ne">नेपाली</button>
+    </section>
+
+    <!-- Login -->
+    <form id="login-form" class="view hidden" novalidate>
+      <h1 data-i18n="login"></h1>
+      <input type="email" id="login-email" data-i18n-ph="email" autocomplete="email" required>
+      <input type="password" id="login-password" data-i18n-ph="password" autocomplete="current-password" required>
       <p class="error" id="login-error" role="alert"></p>
-      <button type="submit" class="btn">LOGIN</button>
-      <a href="#" class="switch" id="to-signup">Sign Up</a>
+      <button type="submit" class="btn" data-i18n="loginBtn"></button>
+      <a href="#" class="switch" id="to-signup" data-i18n="signUp"></a>
+      <p class="lang-links"><a href="#" class="change-lang" data-i18n="changeLang"></a></p>
     </form>
 
-    <!-- Sign-up view -->
+    <!-- Sign up -->
     <form id="signup-form" class="view hidden" novalidate>
-      <h1>Sign Up</h1>
-      <input type="text" id="signup-name" placeholder="full name" autocomplete="name" required>
-      <input type="email" id="signup-email" placeholder="email address" autocomplete="email" required>
-      <input type="tel" id="signup-phone" placeholder="phone number (e.g. 98XXXXXXXX)" autocomplete="tel" inputmode="tel" required>
-      <input type="password" id="signup-password" placeholder="password (min 8 characters)" autocomplete="new-password" required>
+      <h1 data-i18n="signUp"></h1>
+      <input type="text" id="signup-name" data-i18n-ph="fullName" autocomplete="name" required>
+      <input type="email" id="signup-email" data-i18n-ph="email" autocomplete="email" required>
+      <input type="tel" id="signup-phone" data-i18n-ph="phone" autocomplete="tel" inputmode="tel" required>
+      <input type="password" id="signup-password" data-i18n-ph="passwordNew" autocomplete="new-password" required>
       <p class="error" id="signup-error" role="alert"></p>
-      <button type="submit" class="btn">SIGN UP</button>
-      <a href="#" class="switch" id="to-login">Back to Login</a>
+      <button type="submit" class="btn" data-i18n="signUpBtn"></button>
+      <a href="#" class="switch" id="to-login" data-i18n="backLogin"></a>
+      <p class="lang-links"><a href="#" class="change-lang" data-i18n="changeLang"></a></p>
     </form>
-
   </main>
-  <script src="js/login.js"></script>
+  <script type="module" src="js/login.js"></script>
 </body>
 </html>

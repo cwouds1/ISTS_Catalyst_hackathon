@@ -97,19 +97,36 @@
       </div>
     </section>
 
-    <!-- Mode 2: APPLY TO HELP (workers) -->
+    <!-- Mode 2: APPLY TO HELP (workers): map behind, pull-up sheet in front -->
     <section class="mode" id="mode-apply" role="tabpanel" aria-labelledby="tab-apply" hidden>
       <div class="map-area"><div class="big">📍</div><b data-i18n="mapSoon"></b><span data-i18n="mapSoonSub"></span></div>
-      <div class="sheet">
-        <div class="handle"></div>
-        <div class="mode-title" data-i18n="applyTitle"></div>
-        <div class="mode-sub" data-i18n="applySub"></div>
-        <div class="chips">
-          <span class="chip" data-i18n="fCategory"></span><span class="chip" data-i18n="fDistance"></span>
-          <span class="chip" data-i18n="fPay"></span><span class="chip" data-i18n="fTime"></span>
+
+      <div class="dsheet" id="asheet">
+        <div class="dhead" id="ahead" role="button" tabindex="0" aria-expanded="false" aria-controls="abody">
+          <div class="handle"></div>
+          <div class="dhead-row">
+            <div><div class="mode-title" data-i18n="applyTitle"></div><div class="mode-sub" style="margin-bottom:0" data-i18n="applyPull"></div></div>
+            <span class="chev">▲</span>
+          </div>
         </div>
-        <h3 data-i18n="nearbyTasks"></h3>
-        <div class="empty" data-i18n="nearbyEmpty"></div>
+
+        <div class="dbody" id="abody">
+          <div class="form">
+            <h2 data-i18n="searchTitle"></h2>
+            <div class="search">
+              <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="search-input" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="searchPh" data-i18n-aria="searchTitle">
+              <button type="button" class="search-clear" id="search-clear" hidden data-i18n="clear"></button>
+            </div>
+
+            <div id="apply-detail" class="detail" aria-live="polite"></div>
+          </div>
+
+          <aside class="jobs">
+            <h2><span data-i18n="availJobs"></span> <span class="count" id="apply-count"></span></h2>
+            <div id="apply-list"></div>
+          </aside>
+        </div>
       </div>
     </section>
   </div>
@@ -159,5 +176,6 @@
   <div class="toast" id="toast" role="status"></div>
   <script type="module" src="js/home.js"></script>
   <script type="module" src="js/jobs.js"></script>
+  <script type="module" src="js/apply.js"></script>
 </body>
 </html>

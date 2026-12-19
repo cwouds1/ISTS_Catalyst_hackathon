@@ -1,57 +1,10 @@
-// "Looking for help": pull-up sheet, task form and the Currently Posted Jobs list.
-// Jobs are kept in this page only (nothing but account data is stored in the database).
-import { t, getLang } from "./i18n.js";
+// "Looking for help": pull-up sheet, task form, Currently Posted Jobs, description pop-up and delete.
+import { t } from "./i18n.js";
+import { initSheet } from "./sheet.js";
+import { jobs, addJob, removeJob, onJobsChange, metaOf, durationText } from "./store.js";
 const $ = (id) => document.getElementById(id);
 
-/* ---------------- Pull-up sheet (drag, swipe, click or keyboard) ---------------- */
-const sheet = $("dsheet"), head = $("dhead"), body = $("dbody");
-let open = false, drag = null;
-const closedY = () => sheet.offsetHeight - head.offsetHeight;
-function place(y, animate) {
-  sheet.style.transition = animate ? "transform .3s cubic-bezier(.2,.8,.2,1)" : "none";
-  sheet.style.transform = `translateY(${y}px)`;
-}
-function setOpen(v, animate = true) {
-  open = v;
-  place(v ? 0 : closedY(), animate);
-  sheet.classList.toggle("open", v);
-  head.setAttribute("aria-expanded", String(v));
-  body.inert = !v;                       // hidden fields can't be tabbed into while collapsed
-}
-head.addEventListener("pointerdown", (e) => {
-  drag = { startY: e.clientY, base: open ? 0 : closedY(), moved: 0, lastY: e.clientY, lastT: performance.now(), v: 0 };
-  try { head.setPointerCapture(e.pointerId); } catch {}
-});
-head.addEventListener("pointermove", (e) => {
-  if (!drag) return;
-  const dy = e.clientY - drag.startY;
-  drag.moved = Math.max(drag.moved, Math.abs(dy));
-  const now = performance.now();
-  drag.v = (e.clientY - drag.lastY) / Math.max(1, now - drag.lastT);   // px per ms (negative = up)
-  drag.lastY = e.clientY; drag.lastT = now;
-  place(Math.min(closedY(), Math.max(0, drag.base + dy)), false);
-});
-const endDrag = (e) => {
-  if (!drag) return;
-  const d = drag; drag = null;
-  if (d.moved < 6) return setOpen(!open);                              // a tap toggles
-  const y = Math.min(closedY(), Math.max(0, d.base + (e.clientY - d.startY)));
-  if (Math.abs(d.v) > 0.4) return setOpen(d.v < 0);                    // a quick flick decides
-  setOpen(y < closedY() / 2);                                          // otherwise nearest end
-};
-head.addEventListener("pointerup", endDrag);
-head.addEventListener("pointercancel", endDrag);
-head.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(!open); }
-  if (e.key === "ArrowUp") setOpen(true);
-  if (e.key === "ArrowDown") setOpen(false);
-});
-window.addEventListener("resize", () => setOpen(open, false));
-const modeObserver = new MutationObserver(() => setOpen(open, false));   // re-measure when this mode becomes visible
-modeObserver.observe($("mode-help"), { attributes: true, attributeFilter: ["hidden"] });
-// The page is hidden until login is confirmed, so measure again once it is shown.
-new MutationObserver(() => setOpen(open, false)).observe(document.body, { attributes: true, attributeFilter: ["hidden"] });
-setOpen(false, false);
+const { setOpen } = initSheet({ sheet: $("dsheet"), head: $("dhead"), body: $("dbody"), mode: $("mode-help") });
 
 /* ---------------- Form ---------------- */
 const CATS = ["cleaning", "delivery", "moving", "repairs", "gardening", "tutoring", "other"];
@@ -60,8 +13,6 @@ cat.innerHTML = "";
 cat.append(new Option(t("chooseCat"), ""));
 CATS.forEach((c) => cat.append(new Option(t("cat_" + c), c)));
 
-const PAY_KEY = { fixed: "ptFixed", hourly: "ptHourly", negotiable: "ptNeg" };
-const jobs = [];
 const val = (id) => $(id).value.trim();
 const setErr = (k, key) => ($("e-" + k).textContent = key ? t("v." + key) : "");
 
@@ -110,14 +61,9 @@ function renderJobs() {
   });
   box.append(ol);
 }
+onJobsChange(renderJobs);
 
 /* ---------------- Job description pop-up ---------------- */
-const metaOf = (j) => `NPR ${j.pay} · ${t(PAY_KEY[j.payType])} · ${t("cat_" + j.cat)}`;
-function durationText(min) {
-  const [n, key] = min % 1440 === 0 ? [min / 1440, "uDay"] : min % 60 === 0 ? [min / 60, "uHour"] : [min, "uMin"];
-  const unit = n === 1 && getLang() !== "ne" ? t(key).replace(/s$/, "") : t(key);   // "1 hour", not "1 hours"
-  return `${n} ${unit}`;
-}
 const overlay = $("job-overlay"), modal = $("job-modal");
 let lastFocus = null, current = null;
 function openJob(j, from) {
@@ -157,11 +103,10 @@ $("jm-trash").addEventListener("click", openConfirm);
 $("cf-cancel").addEventListener("click", closeConfirm);
 cfOverlay.addEventListener("click", (e) => { if (!cfBox.contains(e.target)) closeConfirm(); });
 $("cf-delete").addEventListener("click", () => {
-  const i = jobs.indexOf(current);
-  if (i >= 0) jobs.splice(i, 1);
+  const job = current;
   current = null; lastFocus = null;
   cfOverlay.classList.remove("show"); cfOverlay.inert = true; cfOverlay.setAttribute("aria-hidden", "true");
-  closeJob(); renderJobs(); toast(t("deleted"));
+  closeJob(); removeJob(job); toast(t("deleted"));
 });
 // Esc closes the confirmation first, then the description box.
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") (confirmOpen() ? closeConfirm() : closeJob()); });
@@ -175,9 +120,13 @@ function toast(msg) {
 $("job-form").addEventListener("submit", (e) => {
   e.preventDefault();
   if (!validate()) return;
-  jobs.push({ title: val("f-title"), desc: val("f-desc"), pay: Number(val("f-pay")), payType: $("f-paytype").value, cat: cat.value,
-    dest: val("f-dest"), notes: val("f-notes"), minutes: Math.round(Number(val("f-dur")) * Number($("f-dur-unit").value)) });
-  renderJobs(); reset(); toast(t("published"));
+  addJob({
+    title: val("f-title"), desc: val("f-desc"), pay: Number(val("f-pay")), payType: $("f-paytype").value, cat: cat.value,
+    dest: val("f-dest"), notes: val("f-notes"), req: val("f-req"),
+    minutes: Math.round(Number(val("f-dur")) * Number($("f-dur-unit").value)),
+    closesAt: Date.now() + Number(val("f-close")) * Number($("f-close-unit").value) * 3600_000,
+  });
+  reset(); toast(t("published"));
 });
 $("job-cancel").addEventListener("click", () => { reset(); setOpen(false); });
 renderJobs();

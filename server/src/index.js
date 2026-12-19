@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import * as auth from "./auth.js";
 import { db, dataDir } from "./db.js";
 import * as jobs from "./jobs.js";
+import * as presence from "./presence.js";
 import { addClient } from "./events.js";
 import https from "node:https";
 import os from "node:os";
@@ -45,7 +46,7 @@ async function api(req, res, path) {
     return u ? json(res, 200, { user: u }) : json(res, 401, { error: "Not logged in" });
   }
   // ---- app routes (login required) ----
-  const appRoute = path === "/api/state" || path === "/api/events" || path === "/api/consent" || path === "/api/language" || path.startsWith("/api/jobs") || path.startsWith("/api/notifications");
+  const appRoute = path === "/api/state" || path === "/api/events" || path === "/api/consent" || path === "/api/language" || path === "/api/presence" || path.startsWith("/api/jobs") || path.startsWith("/api/notifications");
   if (appRoute) {
     const u = auth.userFromToken(cookieToken(req));
     if (!u) throw new auth.HttpError(401, "Not logged in", "not_logged_in");
@@ -76,6 +77,7 @@ async function api(req, res, path) {
       if (m?.[2] === "rate") { jobs.rateJob(u, Number(m[1]), b); return json(res, 200, { ok: true }); }
       if (path === "/api/notifications/read") { jobs.markRead(u, b); return json(res, 200, { ok: true }); }
       if (path === "/api/consent") { jobs.setConsent(u, b); return json(res, 200, { ok: true }); }
+      if (path === "/api/presence") { presence.setPresence(u, b); return json(res, 200, { ok: true }); }
       if (path === "/api/language") { jobs.setLanguage(u, b); return json(res, 200, { ok: true }); }
     }
     throw new auth.HttpError(404, "Not found", "not_found");
@@ -120,7 +122,7 @@ async function api(req, res, path) {
   if (path === "/api/signup") { const { token, recoveryCodes } = auth.signup(b); setCookie(res, token); return json(res, 200, { ok: true, recoveryCodes }); }
   if (path === "/api/forgot") { const { token, recoveryCodes } = auth.resetPassword(b); setCookie(res, token); return json(res, 200, { ok: true, recoveryCodes }); }
   if (path === "/api/login") { const { token } = auth.login(b); setCookie(res, token); return json(res, 200, { ok: true }); }
-  if (path === "/api/logout") { auth.logout(cookieToken(req)); setCookie(res, "", 0); return json(res, 200, { ok: true }); }
+  if (path === "/api/logout") { const lu = auth.userFromToken(cookieToken(req)); if (lu) presence.clearPresence(lu.id); auth.logout(cookieToken(req)); setCookie(res, "", 0); return json(res, 200, { ok: true }); }
   throw new auth.HttpError(404, "Not found", "not_found");
 }
 

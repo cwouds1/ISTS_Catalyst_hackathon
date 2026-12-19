@@ -2,6 +2,8 @@ import { db, dataDir } from "./db.js";
 import { HttpError } from "./auth.js";
 import { notifyUsers, notifyAll } from "./events.js";
 import { join } from "node:path";
+import { approx } from "./geo.js";
+import * as presence from "./presence.js";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 
 const CATS = new Set(["cleaning", "delivery", "moving", "repairs", "gardening", "tutoring", "other"]);
@@ -24,6 +26,7 @@ const JOB = `SELECT t.*, c.slug AS cat, u.display_name AS creator_name FROM task
 const toJob = (t) => ({ id: t.id, title: t.title, desc: t.description, cat: t.cat, pay: t.pay_amount_npr, payType: t.pay_type,
   dest: t.destination_text, notes: t.notes || "", req: t.requirements || "", minutes: t.est_duration_min,
   closesAt: Date.parse(t.apply_deadline), status: t.status, creatorName: t.creator_name,
+  creatorId: t.creator_id, loc: t.public_lat != null && t.public_lng != null ? { lat: t.public_lat, lng: t.public_lng } : null,   // approximate spot only
   photos: db.prepare("SELECT id FROM task_photos WHERE task_id=? ORDER BY id").all(t.id).map((p) => `/api/jobs/photos/${p.id}`) });
 
 // Contact details are included ONLY for the two people of an accepted job, and phone only if its owner consented.
@@ -35,7 +38,7 @@ export function getState(user) {
   const mine = db.prepare(`${JOB} WHERE t.creator_id=? AND t.status NOT IN ('DELETED','CANCELLED','COMPLETED') ORDER BY t.id`).all(user.id).map((t) => {
     const apps = db.prepare(`SELECT a.id AS app_id, a.status AS app_status, a.created_at AS applied_at, a.applicant_lat, a.applicant_lng, u.* FROM applications a
       JOIN users u ON u.id = a.worker_id WHERE a.task_id=? AND a.status IN ('APPLIED','ACCEPTED') ORDER BY a.id`).all(t.id);
-    const applicants = apps.map((a) => ({ appId: a.app_id, status: a.app_status, appliedAt: a.applied_at, ...stats(a) }));
+    const applicants = apps.map((a) => ({ appId: a.app_id, status: a.app_status, appliedAt: a.applied_at, ...stats(a), loc: approx(a.applicant_lat, a.applicant_lng, "a" + a.id) }));
     const acc = apps.find((a) => a.app_status === "ACCEPTED");
     return { ...toJob(t), applicants, partner: acc ? person(acc, acc.applicant_lat, acc.applicant_lng) : null };
   });
@@ -61,7 +64,7 @@ export function getState(user) {
   // This person's own overall rating (average of every rating received) and number of jobs done, for the account panel.
   const me = db.prepare("SELECT rating_sum, rating_count, completed_count FROM users WHERE id=?").get(user.id);
   const profile = { rating: me.rating_count ? Math.round((me.rating_sum / me.rating_count) * 10) / 10 : null, ratingCount: me.rating_count, completed: me.completed_count };
-  return { mine, open, applied, notifications, toRate, profile };
+  return { mine, open, applied, notifications, toRate, profile, people: presence.others(user.id) };
 }
 
 const notify = (userId, type, taskId, data) =>
@@ -80,8 +83,11 @@ export function createJob(user, b) {
   if (!(Number.isInteger(pay) && pay >= 0 && pay <= 10_000_000)) throw bad();
   const cat = db.prepare("SELECT id FROM categories WHERE slug=? AND prohibited=0").get(b.cat);
   if (!cat) throw bad();
-  const r = db.prepare(`INSERT INTO tasks(creator_id,title,description,category_id,est_duration_min,apply_deadline,pay_amount_npr,pay_type,destination_text,requirements,notes)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(user.id, title, desc, cat.id, minutes, new Date(Date.now() + closeHours * 3600_000).toISOString(), pay, b.payType, dest, req || null, notes || null);
+  const here = coord(b.lat, 90) !== null && coord(b.lng, 180) !== null ? { lat: coord(b.lat, 90), lng: coord(b.lng, 180) } : null;
+  const pub = here ? approx(here.lat, here.lng, "j" + user.id + ":" + Date.now()) : null;   // what other people see on their map
+  const r = db.prepare(`INSERT INTO tasks(creator_id,title,description,category_id,est_duration_min,apply_deadline,pay_amount_npr,pay_type,destination_text,requirements,notes,exact_lat,exact_lng,public_lat,public_lng)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(user.id, title, desc, cat.id, minutes, new Date(Date.now() + closeHours * 3600_000).toISOString(), pay, b.payType, dest, req || null, notes || null,
+    here?.lat ?? null, here?.lng ?? null, pub?.lat ?? null, pub?.lng ?? null);
   notifyAll();
   return { id: Number(r.lastInsertRowid) };
 }

@@ -3,6 +3,7 @@
   --primary: #0d9488;     /* teal */
   --primary-dark: #0b7a70;
   --accent: #4f46e5;      /* indigo */
+  --brand-bg: #6d7ee8;    /* the flat blue-violet of the diagonal background (from image1.jpeg) */
   --bg: #eef2f6;
   --ink: #1f2937;
   --muted: #6b7280;
@@ -87,3 +88,9 @@ html input[type="checkbox"]:checked { background: var(--primary); border-color: 
 html input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
 html input[type="checkbox"]:focus-visible { box-shadow: 0 0 0 3px rgba(13, 148, 136, .3); }
 .brand-logo { height: 51px; width: auto; flex: none; }
+
+/* ---------- Background like image1.jpeg: white top-left, one flat blue-violet bottom-right, split on a diagonal ---------- */
+body { background: #fff; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--brand-bg);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+.card { box-shadow: 0 10px 34px rgba(31, 41, 55, .22); }

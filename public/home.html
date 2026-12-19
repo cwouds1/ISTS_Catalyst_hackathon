@@ -46,7 +46,10 @@
 
         <div class="dbody" id="dbody">
           <form class="form" id="job-form" novalidate>
-            <h2 data-i18n="formTitle"></h2>
+            <div class="form-head">
+              <h2 data-i18n="formTitle"></h2>
+              <button type="button" class="clear-btn" id="job-clear" data-i18n="clear"></button>   <!-- empties every box of the form at once -->
+            </div>
 
             <div class="row"><label for="f-title" data-i18n="fTitle"></label>
               <div class="ctl"><input id="f-title" maxlength="100" autocomplete="off"><p class="ferr" id="e-title"></p></div></div>

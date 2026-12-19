@@ -62,6 +62,8 @@ $("job-form").addEventListener("submit", async (e) => {
   } else toast(errText(r.code || "server"));
 });
 $("job-cancel").addEventListener("click", () => { reset(); setOpen(false); });
+// "Clear": empties every box of the form (title, description, amount, photos, notes ...) at once and keeps the form open
+$("job-clear").addEventListener("click", () => { reset(); toast(t("formCleared")); $("f-title").focus(); });
 
 /* ---------------- Currently Posted Jobs ---------------- */
 const tag = (cls, text) => el("span", "tag " + cls, text);

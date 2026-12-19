@@ -1,9 +1,10 @@
 // "Looking for help": pull-up sheet, task form, Currently Posted Jobs, description pop-up, applicants and delete.
-import { t, errText } from "./i18n.js";
+import { t, errText, onLang } from "./i18n.js";
 import { initSheet } from "./sheet.js";
 import { state, onChange, createJob, deleteJob, acceptApplicant, metaOf, durationText } from "./store.js";
 import { getPosition } from "./device.js";
 import { toast, el, stars, partnerCard } from "./ui.js";
+import { askComplete } from "./rate.js";
 const $ = (id) => document.getElementById(id);
 
 const { setOpen } = initSheet({ sheet: $("dsheet"), head: $("dhead"), body: $("dbody"), mode: $("mode-help") });
@@ -56,10 +57,10 @@ $("job-cancel").addEventListener("click", () => { reset(); setOpen(false); });
 
 /* ---------------- Currently Posted Jobs ---------------- */
 const tag = (cls, text) => el("span", "tag " + cls, text);
-// "Completed" sits to the right of "Assigned". Only the helper can press it (from their own Applied Jobs), so here it is greyed out.
-function completedBtn() {
-  const b = el("button", "complete-btn is-off", t("btnCompleted")); b.type = "button"; b.tabIndex = -1;
-  b.setAttribute("aria-disabled", "true"); b.title = t("completedOnlyHelper");
+// "Completed" sits to the right of "Assigned": the person who posted the job presses it once the helper has finished the work.
+function completedBtn(j) {
+  const b = el("button", "complete-btn", t("btnCompleted")); b.type = "button";
+  b.onclick = (e) => { e.stopPropagation(); askComplete(j, b); };
   return b;
 }
 function renderJobs() {
@@ -71,13 +72,13 @@ function renderJobs() {
     const li = el("li"); li.tabIndex = 0; li.setAttribute("role", "button");
     li.append(document.createTextNode(j.title));
     const small = el("small", "", metaOf(j));
-    if (j.status === "ASSIGNED") { const grp = el("span", "tag-group"); grp.append(tag("tag-applied", t("tagAssigned")), completedBtn()); small.append(grp); }
+    if (j.status === "ASSIGNED") { const grp = el("span", "tag-group"); grp.append(tag("tag-applied", t("tagAssigned")), completedBtn(j)); small.append(grp); }
     else if (j.applicants.length) small.append(tag("tag-wait", `${j.applicants.length} ${t("applicantsCount")}`));
     li.append(small);
     if (j.partner) li.append(partnerCard(j.partner, "pcHelper"));      // both persons' details, right in the list
     ol.append(li);
-    li.addEventListener("click", (e) => { if (!e.target.closest("a")) openJob(j.id, li); });
-    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openJob(j.id, li); } });
+    li.addEventListener("click", (e) => { if (!e.target.closest("a, button")) openJob(j.id, li); });
+    li.addEventListener("keydown", (e) => { if (e.target.closest("button")) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openJob(j.id, li); } });
   });
   box.append(ol);
 }
@@ -118,7 +119,7 @@ function fillModal(j) {
   st.textContent = "";
   if (j.status === "ASSIGNED") {
     st.append(tag("tag-applied", t("tagAssigned")));
-    const b = completedBtn(); b.onclick = () => toast(t("completedOnlyHelper")); st.append(b);
+    st.append(completedBtn(j));
   }
   renderApplicants(j);
 }
@@ -167,3 +168,12 @@ onChange(() => {
   if (currentId !== null) { if (j) fillModal(j); else closeJob(); }
 });
 renderJobs();
+
+// Language switched in the account panel: rebuild the category list, redraw the jobs and any open description.
+onLang(() => {
+  const keep = cat.value;
+  cat.innerHTML = ""; cat.append(new Option(t("chooseCat"), "")); CATS.forEach((c) => cat.append(new Option(t("cat_" + c), c))); cat.value = keep;
+  ["title", "desc", "cat", "dur", "close", "pay", "dest", "photos"].forEach((k) => setErr(k, ""));
+  renderJobs();
+  const j = currentJob(); if (currentId !== null && j) fillModal(j);
+});

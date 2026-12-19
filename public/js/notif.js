@@ -1,5 +1,5 @@
 // Notification cards, shown just below the profile picture.
-import { t, errText } from "./i18n.js";
+import { t, errText, onLang } from "./i18n.js";
 import { state, onChange, acceptApplicant, dismiss } from "./store.js";
 import { getPosition } from "./device.js";
 import { toast, el, fmt, stars } from "./ui.js";
@@ -34,7 +34,7 @@ function card(n) {
   } else if (n.type === "application_accepted") {
     c.append(head("nAccepted", n), el("p", "nc-text", fmt(t("nAcceptedText"), { title: n.jobTitle })));
   } else if (n.type === "job_completed") {
-    c.append(head("nJobDone", n), el("p", "nc-text", fmt(t("nJobDoneText"), { name: n.helperName, title: n.jobTitle })));
+    c.append(head("nJobDone", n), el("p", "nc-text", fmt(t("nJobDoneText"), { name: n.byName, title: n.jobTitle })));
   } else {
     c.append(head("nNotSelected", n), el("p", "nc-text", fmt(t("nNotSelectedText"), { title: n.jobTitle })));
   }
@@ -51,3 +51,4 @@ function render() {
   avatar.classList.toggle("has-notif", state.notifications.length > 0);
 }
 onChange(render);
+onLang(render);

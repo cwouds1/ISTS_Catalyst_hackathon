@@ -1,5 +1,5 @@
 // Helper finishes a job: "Is the work completed?" confirmation, then the star rating for the person who posted it.
-import { t, errText } from "./i18n.js";
+import { t, errText, onLang } from "./i18n.js";
 import { state, onChange, completeJob, rateJob } from "./store.js";
 import { toast, fmt } from "./ui.js";
 const $ = (id) => document.getElementById(id);
@@ -54,9 +54,9 @@ function setScore(n, focus) {
 }
 function openRating(j) {
   current = j; score = 0;
-  const av = $("rt-avatar");                    // the poster's profile picture (or the default one)
-  av.style.backgroundImage = j.posterAvatar ? `url(${j.posterAvatar})` : ""; av.classList.toggle("no-photo", !j.posterAvatar);
-  $("rt-for").textContent = fmt(t("rateFor"), { name: j.posterName, title: j.title });
+  const av = $("rt-avatar");                    // the other person's profile picture (or the default one)
+  av.style.backgroundImage = j.otherAvatar ? `url(${j.otherAvatar})` : ""; av.classList.toggle("no-photo", !j.otherAvatar);
+  $("rt-for").textContent = fmt(t("rateFor"), { name: j.otherName, title: j.title });
   [...starsBox.children].forEach((b) => { b.tabIndex = 0; b.setAttribute("aria-checked", "false"); });
   paint(0); $("rt-submit").disabled = true;
   setOverlay(rO, true); rBox.focus({ preventScroll: true });
@@ -82,3 +82,7 @@ function show() {
   if (!current || current.jobId !== next.jobId) openRating(next);
 }
 onChange(show);
+onLang(() => {                                   // language switched: re-word whatever is open
+  if (current) { $("rt-for").textContent = fmt(t("rateFor"), { name: current.otherName, title: current.title }); paint(score); }
+  if (cmOpen() && cmJob) $("cm-text").textContent = fmt(t("cmText"), { title: cmJob.title });
+});

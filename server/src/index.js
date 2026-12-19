@@ -45,7 +45,7 @@ async function api(req, res, path) {
     return u ? json(res, 200, { user: u }) : json(res, 401, { error: "Not logged in" });
   }
   // ---- app routes (login required) ----
-  const appRoute = path === "/api/state" || path === "/api/events" || path === "/api/consent" || path.startsWith("/api/jobs") || path.startsWith("/api/notifications");
+  const appRoute = path === "/api/state" || path === "/api/events" || path === "/api/consent" || path === "/api/language" || path.startsWith("/api/jobs") || path.startsWith("/api/notifications");
   if (appRoute) {
     const u = auth.userFromToken(cookieToken(req));
     if (!u) throw new auth.HttpError(401, "Not logged in", "not_logged_in");
@@ -67,6 +67,7 @@ async function api(req, res, path) {
       if (m?.[2] === "rate") { jobs.rateJob(u, Number(m[1]), b); return json(res, 200, { ok: true }); }
       if (path === "/api/notifications/read") { jobs.markRead(u, b); return json(res, 200, { ok: true }); }
       if (path === "/api/consent") { jobs.setConsent(u, b); return json(res, 200, { ok: true }); }
+      if (path === "/api/language") { jobs.setLanguage(u, b); return json(res, 200, { ok: true }); }
     }
     throw new auth.HttpError(404, "Not found", "not_found");
   }

@@ -1,11 +1,10 @@
 // "Apply to help": keyword search over open jobs, details under the search bar, Apply / Cancel help,
 // and "Applied Jobs" on the right (with the poster's details once accepted).
-import { t, errText } from "./i18n.js";
+import { t, errText, onLang } from "./i18n.js";
 import { initSheet } from "./sheet.js";
 import { state, onChange, applyTo, cancelApply, metaOf, durationText, closeText, PAY_KEY } from "./store.js";
 import { getPosition } from "./device.js";
 import { toast, el, partnerCard } from "./ui.js";
-import { askComplete } from "./rate.js";
 const $ = (id) => document.getElementById(id);
 
 initSheet({ sheet: $("asheet"), head: $("ahead"), body: $("abody"), mode: $("mode-apply") });
@@ -56,11 +55,6 @@ function item(j, withPartner) {
   li.append(document.createTextNode(j.title));
   const small = el("small", "", metaOf(j));
   if (j.myStatus) small.append(statusTag(j.myStatus));
-  if (withPartner && j.myStatus === "ACCEPTED") {            // "Completed" to the right of the status tag: only the helper can press it
-    const done = el("button", "complete-btn", t("btnCompleted")); done.type = "button";
-    done.onclick = (e) => { e.stopPropagation(); askComplete(j, done); };
-    const grp = el("span", "tag-group"); grp.append(small.lastElementChild, done); small.append(grp);
-  }
   li.append(small);
   if (withPartner && j.partner) li.append(partnerCard(j.partner, "pcPoster"));   // poster's details, in Applied Jobs
   li.addEventListener("click", (e) => { if (!e.target.closest("a, button")) select(j.id); });
@@ -103,9 +97,6 @@ function renderDetail() {
   if (j.myStatus === "ACCEPTED") {
     card.append(el("div", "status-banner ok", t("stAcceptedLong")));
     if (j.partner) card.append(partnerCard(j.partner, "pcPoster"));
-    const done = el("button", "apply-btn", t("btnCompleted")); done.type = "button";
-    done.onclick = () => askComplete(j, done);
-    card.append(done);
   } else if (j.myStatus === "NOT_SELECTED") {
     card.append(el("div", "status-banner grey", t("stNotSelectedLong")));
   } else if (j.myStatus === "APPLIED") {
@@ -135,4 +126,5 @@ input.addEventListener("input", renderAll);
 clearBtn.addEventListener("click", () => { input.value = ""; renderAll(); input.focus(); });
 input.addEventListener("keydown", (e) => { if (e.key === "Escape" && input.value) { input.value = ""; renderAll(); } });
 onChange(renderAll);
+onLang(renderAll);                                          // language switched in the account panel: redraw in the new language
 renderAll();

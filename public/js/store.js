@@ -1,7 +1,7 @@
 // Shared state, loaded from the server (the database is the source of truth) and kept live over Server-Sent Events.
 import { t, getLang } from "./i18n.js";
 
-export const state = { mine: [], open: [], applied: [], notifications: [], toRate: [] };
+export const state = { mine: [], open: [], applied: [], notifications: [], toRate: [], profile: { rating: null, ratingCount: 0, completed: 0 } };
 const subs = new Set();
 export const onChange = (fn) => subs.add(fn);
 const emit = () => subs.forEach((fn) => fn());
@@ -22,10 +22,10 @@ export async function refresh() {
     const r = await call("GET", "/api/state");
     if (r.status === 401 || r.code === "terms_required") return void (location.href = "/");
     if (r.ok) {
-      const sig = JSON.stringify([r.mine, r.open, r.applied, r.notifications, r.toRate]);
+      const sig = JSON.stringify([r.mine, r.open, r.applied, r.notifications, r.toRate, r.profile]);
       if (sig === lastSig) return;                       // nothing changed: don't redraw (a redraw in the middle of a click would swallow it)
       lastSig = sig;
-      state.mine = r.mine; state.open = r.open; state.applied = r.applied; state.notifications = r.notifications; state.toRate = r.toRate || []; emit();
+      state.mine = r.mine; state.open = r.open; state.applied = r.applied; state.notifications = r.notifications; state.toRate = r.toRate || []; state.profile = r.profile || state.profile; emit();
     }
   } finally { busy = false; if (again) { again = false; refresh(); } }
 }

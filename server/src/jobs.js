@@ -49,11 +49,16 @@ export function getState(user) {
   });
   const notifications = db.prepare("SELECT id, type, task_id, data, created_at FROM notifications WHERE user_id=? AND is_read=0 ORDER BY id DESC LIMIT 20")
     .all(user.id).map((n) => ({ id: n.id, type: n.type, jobId: n.task_id, createdAt: n.created_at, ...JSON.parse(n.data || "{}") }));
-  // Finished jobs this person worked on and has not rated yet: they are asked to rate the poster.
-  const toRate = db.prepare(`SELECT t.id, t.title, u.display_name AS name, u.avatar_url FROM tasks t JOIN users u ON u.id = t.creator_id
-    WHERE t.assigned_worker_id=? AND t.status='COMPLETED' AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.task_id=t.id AND r.rater_id=?)
-    ORDER BY t.id`).all(user.id, user.id).map((r) => ({ jobId: r.id, title: r.title, posterName: r.name, posterAvatar: r.avatar_url }));
-  return { mine, open, applied, notifications, toRate };
+  // Finished jobs this person took part in (as poster or as helper) and has not rated yet: they rate the other person.
+  const toRate = db.prepare(`SELECT t.id, t.title, o.display_name AS name, o.avatar_url FROM tasks t
+    JOIN users o ON o.id = CASE WHEN t.creator_id=? THEN t.assigned_worker_id ELSE t.creator_id END
+    WHERE (t.creator_id=? OR t.assigned_worker_id=?) AND t.status='COMPLETED'
+      AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.task_id=t.id AND r.rater_id=?) ORDER BY t.id`)
+    .all(user.id, user.id, user.id, user.id).map((r) => ({ jobId: r.id, title: r.title, otherName: r.name, otherAvatar: r.avatar_url }));
+  // This person's own overall rating (average of every rating received) and number of jobs done, for the account panel.
+  const me = db.prepare("SELECT rating_sum, rating_count, completed_count FROM users WHERE id=?").get(user.id);
+  const profile = { rating: me.rating_count ? Math.round((me.rating_sum / me.rating_count) * 10) / 10 : null, ratingCount: me.rating_count, completed: me.completed_count };
+  return { mine, open, applied, notifications, toRate, profile };
 }
 
 const notify = (userId, type, taskId, data) =>
@@ -149,31 +154,33 @@ export function markRead(user, b = {}) {
 }
 export function setConsent(user, b = {}) { db.prepare("UPDATE users SET share_phone=? WHERE id=?").run(b.sharePhone === true ? 1 : 0, user.id); }
 
-// The accepted helper confirms the work is finished: the job ends for both people (and leaves both lists).
+// The person who posted the job confirms the helper finished it: the job ends for both people (and leaves both lists).
 export function completeJob(user, id) {
   const t = tx(() => {
-    const t = db.prepare("SELECT * FROM tasks WHERE id=? AND assigned_worker_id=?").get(id, user.id);
-    if (!t) throw new HttpError(404, "Job not found.", "not_found");
+    const t = db.prepare("SELECT * FROM tasks WHERE id=? AND creator_id=?").get(id, user.id);
+    if (!t || t.status === "DELETED") throw new HttpError(404, "Job not found.", "not_found");
     if (t.status !== "ASSIGNED") throw new HttpError(409, "This job is not in progress.", "not_assigned");
     db.prepare("UPDATE tasks SET status='WORKER_COMPLETED', updated_at=datetime('now') WHERE id=?").run(id);
-    db.prepare("UPDATE tasks SET status='COMPLETED', updated_at=datetime('now') WHERE id=?").run(id);   // also adds 1 to the helper's completed jobs
-    notify(t.creator_id, "job_completed", id, { jobTitle: t.title, helperName: user.display_name });
+    db.prepare("UPDATE tasks SET status='COMPLETED', updated_at=datetime('now') WHERE id=?").run(id);   // also adds 1 to the helper's jobs done
+    notify(t.assigned_worker_id, "job_completed", id, { jobTitle: t.title, byName: user.display_name });
     return t;
   });
-  notifyUsers([t.creator_id, user.id]);
+  notifyUsers([t.assigned_worker_id, user.id]);
   notifyAll();
 }
 
-// The helper rates the person who posted the job, 1 to 5 stars (once per job).
+// Either person of a finished job rates the other, 1 to 5 stars (once per job each).
 export function rateJob(user, id, b = {}) {
   const score = Number(b.score);
   if (!Number.isInteger(score) || score < 1 || score > 5) throw new HttpError(400, "Choose 1 to 5 stars.", "invalid_score");
   tx(() => {
-    const t = db.prepare("SELECT * FROM tasks WHERE id=? AND assigned_worker_id=?").get(id, user.id);
+    const t = db.prepare("SELECT * FROM tasks WHERE id=? AND (creator_id=? OR assigned_worker_id=?)").get(id, user.id, user.id);
     if (!t) throw new HttpError(404, "Job not found.", "not_found");
     if (t.status !== "COMPLETED") throw new HttpError(409, "This job is not completed yet.", "not_assigned");
     if (db.prepare("SELECT 1 FROM ratings WHERE task_id=? AND rater_id=?").get(id, user.id)) throw new HttpError(409, "You already rated this job.", "already_rated");
-    db.prepare("INSERT INTO ratings(task_id,rater_id,ratee_id,score) VALUES(?,?,?,?)").run(id, user.id, t.creator_id, score);
+    const other = t.creator_id === user.id ? t.assigned_worker_id : t.creator_id;
+    db.prepare("INSERT INTO ratings(task_id,rater_id,ratee_id,score) VALUES(?,?,?,?)").run(id, user.id, other, score);
   });
   notifyAll();
 }
+export function setLanguage(user, b = {}) { db.prepare("UPDATE users SET language=? WHERE id=?").run(b.language === "ne" ? "ne" : "en", user.id); }

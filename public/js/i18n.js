@@ -60,13 +60,14 @@ const DICT = {
     permNote: "If something shows Blocked, allow it from the lock icon next to the address bar, then press Allow all.", permsDone: "Permissions updated.",
     "err.too_large": "That file is too large.", "err.bad_json": "Something went wrong. Please try again.",
     btnCompleted: "Completed", completedOnlyHelper: "Only your helper can mark this job as completed.",
-    cmTitle: "Is the work completed?", cmText: "Please confirm that you have finished “{title}”. The job will end for you and for the person who posted it.",
+    cmTitle: "Is the work completed?", cmText: "Please confirm that “{title}” has been completed. The job will end for you and for your helper.",
     cmNo: "Not yet", cmYes: "Yes, it's completed", completedToast: "Job completed. Thank you!",
     rateTitle: "Rate your experience", rateFor: "How was it working with {name} on “{title}”?",
     rate1: "Poor", rate2: "Fair", rate3: "Good", rate4: "Very good", rate5: "Excellent",
     rateSubmit: "SUBMIT RATING", rateLater: "Not now", rateThanks: "Thank you! Your rating was submitted.",
     nJobDone: "Job completed", nJobDoneText: "{name} marked “{title}” as completed.",
     "err.not_assigned": "This job is not in progress.", "err.already_rated": "You already rated this job.", "err.invalid_score": "Please choose 1 to 5 stars.",
+    lblRating: "Average rating", lblJobsDone: "Jobs done", ratingsN: "{n} ratings", ratingsOne: "1 rating",
     copyFail: "Select and copy the codes manually",
     permTitle: "Allow access", permIntro: "To connect you with people nearby, Sathi Sewa asks for these. You can change them later in your browser settings.",
     permLoc: "Live location", permLocSub: "Shared with the other person only after a job is accepted.",
@@ -154,13 +155,14 @@ const DICT = {
     permNote: "केही “रोकिएको” देखिएमा ठेगाना पट्टीको ताला चिन्हबाट अनुमति दिई “सबै अनुमति दिनुहोस्” थिच्नुहोस्।", permsDone: "अनुमति अद्यावधिक भयो।",
     "err.too_large": "फाइल धेरै ठूलो छ।", "err.bad_json": "केही गडबड भयो। कृपया फेरि प्रयास गर्नुहोस्।",
     btnCompleted: "सम्पन्न भयो", completedOnlyHelper: "यो काम सम्पन्न भएको भनी सहयोगीले मात्र जनाउन सक्छन्।",
-    cmTitle: "के काम सम्पन्न भयो?", cmText: "कृपया “{title}” सकेको पुष्टि गर्नुहोस्। यो काम तपाईं र काम राख्ने व्यक्ति दुवैका लागि समाप्त हुनेछ।",
+    cmTitle: "के काम सम्पन्न भयो?", cmText: "कृपया “{title}” सम्पन्न भएको पुष्टि गर्नुहोस्। यो काम तपाईं र तपाईंको सहयोगी दुवैका लागि समाप्त हुनेछ।",
     cmNo: "अहिले होइन", cmYes: "हो, सम्पन्न भयो", completedToast: "काम सम्पन्न भयो। धन्यवाद!",
     rateTitle: "आफ्नो अनुभवलाई रेटिङ दिनुहोस्", rateFor: "“{title}” मा {name} सँग काम गर्दा कस्तो लाग्यो?",
     rate1: "कमजोर", rate2: "ठीकै", rate3: "राम्रो", rate4: "धेरै राम्रो", rate5: "उत्कृष्ट",
     rateSubmit: "रेटिङ पठाउनुहोस्", rateLater: "अहिले होइन", rateThanks: "धन्यवाद! तपाईंको रेटिङ पठाइयो।",
     nJobDone: "काम सम्पन्न भयो", nJobDoneText: "{name} ले “{title}” सम्पन्न भएको जनाउनुभयो।",
     "err.not_assigned": "यो काम अहिले चलिरहेको छैन।", "err.already_rated": "तपाईंले यो कामलाई पहिल्यै रेटिङ दिनुभएको छ।", "err.invalid_score": "कृपया १ देखि ५ तारा छान्नुहोस्।",
+    lblRating: "औसत रेटिङ", lblJobsDone: "सम्पन्न कामहरू", ratingsN: "{n} रेटिङ", ratingsOne: "१ रेटिङ",
     copyFail: "कोडहरू आफैं चयन गरी कपी गर्नुहोस्",
     permTitle: "अनुमति दिनुहोस्", permIntro: "नजिकका मानिससँग जोड्न साथी सेवाले यी अनुमति माग्छ। पछि ब्राउजर सेटिङमा बदल्न सकिन्छ।",
     permLoc: "प्रत्यक्ष स्थान", permLocSub: "काम स्वीकार भएपछि मात्र अर्को व्यक्तिसँग साझा हुन्छ।",
@@ -190,7 +192,9 @@ const DICT = {
   },
 };
 export const getLang = () => { const l = localStorage.getItem("lang"); return l === "en" || l === "ne" ? l : null; };
-export const setLang = (l) => { localStorage.setItem("lang", l); applyLang(); };
+const langSubs = new Set();
+export const onLang = (fn) => langSubs.add(fn);                 // run when the user switches language (to redraw lists, pop-ups, etc.)
+export const setLang = (l) => { localStorage.setItem("lang", l); applyLang(); langSubs.forEach((fn) => fn()); };
 export const t = (k) => DICT[getLang() || "en"][k] ?? DICT.en[k] ?? k;
 export const errText = (code) => t("err." + code);
 export function applyLang() {

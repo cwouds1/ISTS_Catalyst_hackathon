@@ -1,6 +1,6 @@
-import { applyLang, t, errText } from "./i18n.js";
+import { applyLang, t, errText, getLang, setLang, onLang } from "./i18n.js";
 import { permsDone, askAll, permState, secureOk } from "./device.js";
-import { connect } from "./store.js";
+import { connect, state, onChange } from "./store.js";
 import { uploadPhoto, removePhoto } from "./photo.js";
 import { toast } from "./ui.js";
 import { setFavicon } from "./favicon.js";
@@ -26,7 +26,24 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   $("pp-email").textContent = user.email;
   $("pp-phone").textContent = user.phone || "-";
   $("pp-dob").textContent = user.date_of_birth || "-";
-  $("pp-lang").textContent = user.language === "ne" ? "नेपाली" : "English";
+  // Language: pressing English / नेपाली switches the whole interface straight away and remembers it for this account.
+  const showLang = () => document.querySelectorAll("[data-set-lang]").forEach((b) => {
+    const on = b.dataset.setLang === (getLang() || "en");
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+  document.querySelectorAll("[data-set-lang]").forEach((b) => (b.onclick = (e) => {
+    e.stopPropagation();
+    if (b.dataset.setLang === (getLang() || "en")) return;
+    setLang(b.dataset.setLang);                                   // redraws every screen in the new language
+    fetch("/api/language", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ language: b.dataset.setLang }) });
+  }));
+  // Overall rating (average of every rating received) and number of jobs done: live from the server.
+  const showStats = () => {
+    const p = state.profile, n = p.ratingCount;
+    $("pp-rating").textContent = p.rating == null ? t("nNoRating") : `★ ${p.rating.toFixed(1)} (${n === 1 ? t("ratingsOne") : t("ratingsN").replace("{n}", n)})`;
+    $("pp-done").textContent = String(p.completed);
+  };
+  showLang(); showStats(); onChange(showStats);
 
   const panel = $("profile-panel");
   const toggle = (open) => {
@@ -79,6 +96,10 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
     $("pp-allow").disabled = false; toast(t("permsDone"));
   };
   refreshPerms();
+  onLang(() => {                                                  // redraw the panel's own words after a language switch
+    showLang(); showStats(); showPhoto(); refreshPerms();
+    $("pp-perm-note").textContent = secureOk() ? t("permNote") : t("permInsecure");
+  });
 
   connect();                                                        // load jobs/notifications and stay live
 }).catch(() => (location.href = "/"));

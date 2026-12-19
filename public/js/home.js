@@ -3,6 +3,7 @@ import { permsDone, askAll, permState, secureOk } from "./device.js";
 import { connect, state, onChange } from "./store.js";
 import { uploadPhoto, removePhoto } from "./photo.js";
 import { toast } from "./ui.js";
+import { startMaps } from "./map.js";
 const $ = (id) => document.getElementById(id);
 applyLang();
 
@@ -100,6 +101,7 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   });
 
   connect();                                                        // load jobs/notifications and stay live
+  startMaps();                                                      // live OpenStreetMap with my position in the middle
 }).catch(() => (location.href = "/"));
 
 // Mode switch (Looking for help / Apply to help). The chosen mode is kept only in the page.

@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <!-- Font loads in the background; the page never waits for it (works offline too) -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/app.css">
   <style>
@@ -32,7 +33,7 @@
 
     <!-- Mode 1: LOOKING FOR HELP (task creators): map behind, pull-up sheet in front -->
     <section class="mode" id="mode-help" role="tabpanel" aria-labelledby="tab-help">
-      <div class="map-area"><div class="big">🗺️</div><b data-i18n="mapSoon"></b><span data-i18n="mapSoonSub"></span></div>
+      <div class="map-area"><div class="big">🗺️</div><b data-i18n="mapSoon"></b><span data-i18n="mapSoonSub"></span></div>   <!-- replaced by the live map (js/map.js) -->
 
       <div class="dsheet" id="dsheet">
         <div class="dhead" id="dhead" role="button" tabindex="0" aria-expanded="false" aria-controls="dbody">
@@ -100,7 +101,7 @@
 
     <!-- Mode 2: APPLY TO HELP (workers): map behind, pull-up sheet in front -->
     <section class="mode" id="mode-apply" role="tabpanel" aria-labelledby="tab-apply" hidden>
-      <div class="map-area"><div class="big">📍</div><b data-i18n="mapSoon"></b><span data-i18n="mapSoonSub"></span></div>
+      <div class="map-area"><div class="big">📍</div><b data-i18n="mapSoon"></b><span data-i18n="mapSoonSub"></span></div>   <!-- replaced by the live map (js/map.js) -->
 
       <div class="dsheet" id="asheet">
         <div class="dhead" id="ahead" role="button" tabindex="0" aria-expanded="false" aria-controls="abody">
@@ -178,6 +179,7 @@
       <p class="jm-meta" id="jm-meta"></p>
       <div class="jm-status" id="jm-status"></div>
       <p class="jm-desc" id="jm-desc"></p>
+      <div id="jm-photos"></div>
       <dl>
         <dt data-i18n="lblLocation"></dt><dd id="jm-loc"></dd>
         <dt data-i18n="lblTime"></dt><dd id="jm-time"></dd>
@@ -236,6 +238,7 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
+  <script src="vendor/leaflet/leaflet.js"></script>
   <script type="module" src="js/home.js"></script>
   <script type="module" src="js/jobs.js"></script>
   <script type="module" src="js/apply.js"></script>

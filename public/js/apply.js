@@ -5,6 +5,7 @@ import { initSheet } from "./sheet.js";
 import { state, onChange, applyTo, cancelApply, metaOf, durationText, closeText, PAY_KEY } from "./store.js";
 import { getPosition } from "./device.js";
 import { toast, el, partnerCard } from "./ui.js";
+import { photoStrip } from "./gallery.js";
 const $ = (id) => document.getElementById(id);
 
 initSheet({ sheet: $("asheet"), head: $("ahead"), body: $("abody"), mode: $("mode-apply") });
@@ -93,6 +94,8 @@ function renderDetail() {
   row(dl, t("lblLocation"), j.dest); row(dl, t("lblTime"), durationText(j.minutes));
   row(dl, t("lblCloses"), closeText(j.closesAt)); row(dl, t("lblReq"), j.req); row(dl, t("fNotes"), j.notes);
   card.append(x, el("h3", "", j.title), el("p", "jm-meta", metaOf(j)), dl);
+  const strip = photoStrip(j.photos);                       // photos the poster attached (other people can see them too)
+  if (strip) { const dd = el("dd", ""); dd.append(strip); dl.append(el("dt", "", t("lblPhotos")), dd); }
 
   if (j.myStatus === "ACCEPTED") {
     card.append(el("div", "status-banner ok", t("stAcceptedLong")));

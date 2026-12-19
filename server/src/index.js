@@ -3,7 +3,7 @@ import { readFile, writeFile, unlink, mkdir } from "node:fs/promises";
 import { join, normalize, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as auth from "./auth.js";
-import { db } from "./db.js";
+import { db, dataDir } from "./db.js";
 import * as jobs from "./jobs.js";
 import { addClient } from "./events.js";
 import https from "node:https";
@@ -15,7 +15,7 @@ const pub = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
 const PORT = Number(process.env.PORT || 3000), HOST = process.env.HOST || "::";
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
 
-const AVATAR_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "uploads", "avatars");
+const AVATAR_DIR = join(dataDir, "uploads", "avatars");
 const MAX_AVATAR = 300_000;
 async function rawBody(req, max) {
   let n = 0, chunks = [];
@@ -55,6 +55,15 @@ async function api(req, res, path) {
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
       res.write("retry: 2000\n\n"); addClient(u.id, res); return;
     }
+    const ph = /^\/api\/jobs\/photos\/(\d+)$/.exec(path);
+    if (req.method === "GET" && ph) {
+      const data = jobs.readJobPhoto(Number(ph[1]));
+      if (!data) throw new auth.HttpError(404, "No photo", "not_found");
+      res.writeHead(200, { "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600" });
+      return res.end(data);
+    }
+    const up = /^\/api\/jobs\/(\d+)\/photos$/.exec(path);
+    if (req.method === "POST" && up) return json(res, 200, { ok: true, ...jobs.addJobPhoto(u, Number(up[1]), await rawBody(req, 400_000)) });
     const m = /^\/api\/jobs\/(\d+)(?:\/(apply|cancel|accept|complete|rate))?$/.exec(path);
     if (req.method === "DELETE" && m && !m[2]) { jobs.deleteJob(u, Number(m[1])); return json(res, 200, { ok: true }); }
     if (req.method === "POST") {

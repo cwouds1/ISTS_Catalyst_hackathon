@@ -1,10 +1,11 @@
 // "Looking for help": pull-up sheet, task form, Currently Posted Jobs, description pop-up, applicants and delete.
 import { t, errText, onLang } from "./i18n.js";
 import { initSheet } from "./sheet.js";
-import { state, onChange, createJob, deleteJob, acceptApplicant, metaOf, durationText } from "./store.js";
+import { state, onChange, createJob, deleteJob, acceptApplicant, metaOf, durationText, refresh } from "./store.js";
 import { getPosition } from "./device.js";
 import { toast, el, stars, partnerCard } from "./ui.js";
 import { askComplete } from "./rate.js";
+import { photoStrip, uploadJobPhotos } from "./gallery.js";
 const $ = (id) => document.getElementById(id);
 
 const { setOpen } = initSheet({ sheet: $("dsheet"), head: $("dhead"), body: $("dbody"), mode: $("mode-help") });
@@ -45,13 +46,17 @@ function reset() {
 $("job-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!validate()) return;
+  const photoFiles = [...$("f-photos").files];
   const r = await createJob({
     title: val("f-title"), desc: val("f-desc"), cat: cat.value, payType: $("f-paytype").value, pay: Number(val("f-pay")),
     dest: val("f-dest"), notes: val("f-notes"), req: val("f-req"),
     minutes: Math.round(Number(val("f-dur")) * Number($("f-dur-unit").value)),
     closeHours: Number(val("f-close")) * Number($("f-close-unit").value),
   });
-  if (r.ok) { reset(); toast(t("published")); } else toast(errText(r.code || "server"));
+  if (r.ok) {
+    reset(); toast(t("published"));
+    if (photoFiles.length && r.id) { await uploadJobPhotos(r.id, photoFiles); refresh(); }   // photos follow the job, then everyone's screen updates
+  } else toast(errText(r.code || "server"));
 });
 $("job-cancel").addEventListener("click", () => { reset(); setOpen(false); });
 
@@ -111,6 +116,7 @@ function fillModal(j) {
   $("jm-title").textContent = j.title;
   $("jm-meta").textContent = metaOf(j);
   $("jm-desc").textContent = j.desc;
+  const ph = $("jm-photos"); ph.textContent = ""; const strip = photoStrip(j.photos); if (strip) ph.append(strip);
   $("jm-loc").textContent = j.dest;
   $("jm-time").textContent = durationText(j.minutes);
   $("jm-notes").textContent = j.notes || t("noNotes");

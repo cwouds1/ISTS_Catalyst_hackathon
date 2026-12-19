@@ -1,5 +1,5 @@
 import { randomBytes, randomInt, scryptSync, createHash, timingSafeEqual } from "node:crypto";
-import { db } from "./db.js";
+import { db, dataDir } from "./db.js";
 import { unlinkSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,7 +28,7 @@ const DUMMY = hashPassword("dummy-for-timing");
 function checkPassword(pw, stored) { const [s, h] = stored.split(":"); return same(scryptSync(pw, s, 64).toString("hex"), h); }
 
 // TEST_MODE=1 only: delete any account that uses this email or phone (and its photo), so the same details can be entered again.
-const AVATARS = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "uploads", "avatars");
+const AVATARS = join(dataDir, "uploads", "avatars");
 function replaceExisting(email, phone) {
   for (const u of db.prepare("SELECT id FROM users WHERE email=? OR phone=?").all(email, phone)) {
     try {

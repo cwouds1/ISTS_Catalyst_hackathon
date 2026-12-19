@@ -7,6 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const dbPath = process.env.DB_PATH || join(root, "server", "data", "app.db");
 mkdirSync(dirname(dbPath), { recursive: true });
 
+export const dataDir = dirname(dbPath);           // uploads live next to the database that is in use
 export const db = new DatabaseSync(dbPath);
 db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;");
 

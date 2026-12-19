@@ -1,6 +1,8 @@
-import { db } from "./db.js";
+import { db, dataDir } from "./db.js";
 import { HttpError } from "./auth.js";
 import { notifyUsers, notifyAll } from "./events.js";
+import { join } from "node:path";
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 
 const CATS = new Set(["cleaning", "delivery", "moving", "repairs", "gardening", "tutoring", "other"]);
 const PAY = new Set(["fixed", "hourly", "negotiable"]);
@@ -21,7 +23,8 @@ const JOB = `SELECT t.*, c.slug AS cat, u.display_name AS creator_name FROM task
   JOIN categories c ON c.id = t.category_id JOIN users u ON u.id = t.creator_id`;
 const toJob = (t) => ({ id: t.id, title: t.title, desc: t.description, cat: t.cat, pay: t.pay_amount_npr, payType: t.pay_type,
   dest: t.destination_text, notes: t.notes || "", req: t.requirements || "", minutes: t.est_duration_min,
-  closesAt: Date.parse(t.apply_deadline), status: t.status, creatorName: t.creator_name });
+  closesAt: Date.parse(t.apply_deadline), status: t.status, creatorName: t.creator_name,
+  photos: db.prepare("SELECT id FROM task_photos WHERE task_id=? ORDER BY id").all(t.id).map((p) => `/api/jobs/photos/${p.id}`) });
 
 // Contact details are included ONLY for the two people of an accepted job, and phone only if its owner consented.
 const person = (u, lat, lng) => ({ name: u.display_name, age: ageOf(u.date_of_birth), phoneShared: !!u.share_phone,
@@ -81,6 +84,27 @@ export function createJob(user, b) {
     VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(user.id, title, desc, cat.id, minutes, new Date(Date.now() + closeHours * 3600_000).toISOString(), pay, b.payType, dest, req || null, notes || null);
   notifyAll();
   return { id: Number(r.lastInsertRowid) };
+}
+
+// ---- job photos: stored as files next to the database; any signed-in user can view them (they are part of the public job post)
+const PHOTO_DIR = join(dataDir, "uploads", "jobs");
+export function addJobPhoto(user, id, img) {
+  if (img.length < 100 || img[0] !== 0xff || img[1] !== 0xd8 || img[2] !== 0xff) throw new HttpError(400, "Not a JPEG image", "bad_image");
+  const t = db.prepare("SELECT status FROM tasks WHERE id=? AND creator_id=?").get(id, user.id);
+  if (!t || t.status === "DELETED") throw new HttpError(404, "Job not found.", "not_found");
+  if (db.prepare("SELECT COUNT(*) AS n FROM task_photos WHERE task_id=?").get(id).n >= 5) throw bad("photos");
+  mkdirSync(PHOTO_DIR, { recursive: true });
+  const r = db.prepare("INSERT INTO task_photos(task_id, path) VALUES(?, '')").run(id);
+  const pid = Number(r.lastInsertRowid), file = `${pid}.jpg`;
+  writeFileSync(join(PHOTO_DIR, file), img);
+  db.prepare("UPDATE task_photos SET path=? WHERE id=?").run(file, pid);
+  notifyAll();
+  return { id: pid };
+}
+export function readJobPhoto(pid) {
+  const p = db.prepare("SELECT p.path FROM task_photos p JOIN tasks t ON t.id=p.task_id WHERE p.id=? AND t.status<>'DELETED'").get(pid);
+  if (!p || !p.path) return null;
+  try { return readFileSync(join(PHOTO_DIR, p.path)); } catch { return null; }
 }
 
 export function deleteJob(user, id) {

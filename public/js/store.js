@@ -1,23 +1,44 @@
-// Jobs posted in "Looking for help", shared with "Apply to help" inside this page.
-// Kept in memory only (nothing but account data is stored in the database).
+// Shared state, loaded from the server (the database is the source of truth) and kept live over Server-Sent Events.
 import { t, getLang } from "./i18n.js";
 
-export const jobs = [];
-let nextId = 1;
+export const state = { mine: [], open: [], applied: [], notifications: [] };
 const subs = new Set();
-const notify = () => subs.forEach((fn) => fn());
-export const onJobsChange = (fn) => subs.add(fn);
-export const addJob = (job) => { jobs.push({ id: nextId++, createdAt: Date.now(), ...job }); notify(); };
-export const removeJob = (job) => {
-  const i = jobs.indexOf(job); if (i >= 0) jobs.splice(i, 1);
-  const k = applied.indexOf(job); if (k >= 0) applied.splice(k, 1);       // a deleted job can no longer be applied for
-  notify();
-};
-// Jobs this user pressed "Apply" on (in this page only, like the jobs themselves).
-export const applied = [];
-export const isApplied = (job) => applied.includes(job);
-export const cancelApply = (job) => { const k = applied.indexOf(job); if (k >= 0) { applied.splice(k, 1); notify(); } };
-export const applyTo = (job) => { if (jobs.includes(job) && !isApplied(job)) { applied.push(job); notify(); } };
+export const onChange = (fn) => subs.add(fn);
+const emit = () => subs.forEach((fn) => fn());
+
+async function call(method, url, body) {
+  try {
+    const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, ...j };
+  } catch { return { ok: false, status: 0, code: "network" }; }
+}
+
+let busy = false, again = false;
+export async function refresh() {
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const r = await call("GET", "/api/state");
+    if (r.status === 401 || r.code === "terms_required") return void (location.href = "/");
+    if (r.ok) { state.mine = r.mine; state.open = r.open; state.applied = r.applied; state.notifications = r.notifications; emit(); }
+  } finally { busy = false; if (again) { again = false; refresh(); } }
+}
+// Live updates. After any (re)connect, fetch the full current state before trusting the screen.
+export function connect() {
+  const es = new EventSource("/api/events");
+  es.onopen = refresh;
+  es.onmessage = refresh;
+  refresh();
+}
+
+const act = async (p) => { const r = await p; await refresh(); return r; };
+export const createJob = (job) => act(call("POST", "/api/jobs", job));
+export const deleteJob = (id) => act(call("DELETE", `/api/jobs/${id}`));
+export const applyTo = (id, pos) => act(call("POST", `/api/jobs/${id}/apply`, pos || {}));
+export const cancelApply = (id) => act(call("POST", `/api/jobs/${id}/cancel`, {}));
+export const acceptApplicant = (id, applicationId, pos) => act(call("POST", `/api/jobs/${id}/accept`, { applicationId, ...(pos || {}) }));
+export const dismiss = (ids) => act(call("POST", "/api/notifications/read", { ids }));
 
 export const PAY_KEY = { fixed: "ptFixed", hourly: "ptHourly", negotiable: "ptNeg" };
 export const metaOf = (j) => `NPR ${j.pay} · ${t(PAY_KEY[j.payType])} · ${t("cat_" + j.cat)}`;

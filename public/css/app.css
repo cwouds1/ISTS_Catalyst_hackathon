@@ -161,3 +161,62 @@ body[data-mode="apply"] { --m: #4f46e5; --mdark: #4338ca; --tint: #ececfd; }
 .cancel-help { margin-top: 10px; width: 100%; border: 2px solid #d92d20; border-radius: 999px; padding: 11px; background: transparent; color: #d92d20;
   font: 700 14px system-ui, sans-serif; cursor: pointer; transition: background .15s, color .15s; }
 .cancel-help:hover { background: #d92d20; color: #fff; }
+
+/* ---------- Tags, contact cards, applicants ---------- */
+.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.tag-applied { background: #e0f2e9; color: #157347; }
+.tag-wait { background: #ece9ff; color: #4338ca; }
+.tag-grey { background: #e8eaef; color: #5b6270; }
+.partner-card { margin: 8px 0 2px; padding: 10px 12px; border-radius: 14px; background: #e8f6ee; font-weight: 400; cursor: default; }
+.pc-head { font-size: 12px; font-weight: 800; color: #157347; margin-bottom: 4px; }
+.pc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 2px 0; }
+.pc-row span { color: #4b6b5a; }
+.pc-row b { font-weight: 600; text-align: right; word-break: break-word; }
+.pc-row a { color: #157347; }
+.job-list li:hover .partner-card { background: #dff1e7; }
+.status-banner { margin-top: 16px; padding: 12px 14px; border-radius: 14px; font-size: 13px; font-weight: 700; }
+.status-banner.ok { background: #e0f2e9; color: #157347; }
+.status-banner.grey { background: #e3e6ec; color: #4b5563; }
+.apply-note { margin-top: 16px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.apply-note + .apply-btn { margin-top: 10px; }
+.jm-applicants { margin-top: 18px; }
+.sec-title { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 8px; }
+.applicant { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.ap-info { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); min-width: 0; }
+.ap-info b { color: var(--ink); font-size: 14px; }
+.mini-btn { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--m); color: #fff; font: 700 12px system-ui, sans-serif; cursor: pointer; flex: none; transition: background .15s; }
+.mini-btn:hover { background: var(--mdark); }
+.mini-btn:disabled { opacity: .55; cursor: default; }
+.mini-btn.wide { width: 100%; margin-top: 10px; padding: 10px; font-size: 13px; }
+
+/* ---------- Notification cards under the profile picture ---------- */
+.notif-area { position: fixed; top: 56px; right: 12px; width: 268px; max-width: calc(100vw - 24px); max-height: calc(100vh - 80px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px; z-index: 15; pointer-events: none; }
+.notif-area > * { pointer-events: auto; }
+body.profile-open .notif-area { display: none; }
+.notif-card { background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(31, 41, 55, .22); border-left: 4px solid var(--m, #4f46e5);
+  animation: notifIn .35s cubic-bezier(.2, .8, .2, 1); }
+.notif-card.nc-application_accepted { border-left-color: #1f9d63; }
+.notif-card.nc-not_selected { border-left-color: #9aa1ae; }
+@keyframes notifIn { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
+.nc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.nc-x { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; width: 24px; height: 24px; border-radius: 50%; }
+.nc-x:hover { background: #eceff3; color: var(--ink); }
+.nc-text { font-size: 12.5px; line-height: 1.4; margin: 4px 0 8px; color: #374151; }
+.nc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.nc-stat { background: #f3f5f8; border-radius: 10px; padding: 6px 4px; text-align: center; }
+.nc-stat span { display: block; font-size: 10px; color: var(--muted); }
+.nc-stat b { font-size: 13px; }
+.avatar-bubble { position: relative; }
+.avatar-bubble.has-notif::after { content: ""; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: #e5372b; border: 2px solid #fff; }
+
+/* ---------- Large profile picture ---------- */
+.pp-big { width: 132px; height: 132px; margin: 4px auto 14px; border: 4px solid #fff; box-shadow: 0 6px 18px rgba(31, 41, 55, .25); cursor: zoom-in;
+  background-color: #e8ebf2; font-size: 52px; font-weight: 700; color: #fff; padding: 0; transition: transform .2s; }
+.pp-big:hover { transform: scale(1.04); }
+.pp-big.no-photo, .photo-big.no-photo { background-color: var(--accent); }
+.photo-box { text-align: center; transform: scale(.9); opacity: .6; transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .25s; }
+.overlay.show .photo-box { transform: none; opacity: 1; }
+.photo-big { width: min(78vw, 340px); height: min(78vw, 340px); border-radius: 50%; margin: 0 auto 14px; background: #e8ebf2 center/cover no-repeat;
+  border: 6px solid #fff; box-shadow: 0 20px 50px rgba(0, 0, 0, .4); display: grid; place-items: center; font-size: 120px; font-weight: 700; color: #fff; }
+.photo-name { color: #fff; font-weight: 700; font-size: 18px; text-shadow: 0 2px 8px rgba(0, 0, 0, .5); }

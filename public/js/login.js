@@ -1,6 +1,7 @@
 import { getLang, setLang, applyLang, t, errText } from "./i18n.js";
+import { permsDone, markPermsDone, askLocation, askCamera, secureOk } from "./device.js";
 const $ = (id) => document.getElementById(id);
-const IDS = { lang: "lang-view", login: "login-form", signup: "signup-form", forgot: "forgot-form", recovery: "recovery-view", photo: "photo-view", terms: "terms-view" };
+const IDS = { lang: "lang-view", login: "login-form", signup: "signup-form", forgot: "forgot-form", recovery: "recovery-view", photo: "photo-view", terms: "terms-view", perms: "perms-view" };
 const show = (which) => Object.entries(IDS).forEach(([v, id]) => $(id).classList.toggle("hidden", v !== which));
 
 // Already logged in: go on to the app (or to the terms screen if they haven't accepted yet).
@@ -18,7 +19,27 @@ applyLang();
 show(getLang() ? "login" : "lang");
 
 // After logging in or signing up: show the Terms first if they haven't been accepted, then continue to `next`.
-const goNext = (next) => (next === "photo" ? show("photo") : (location.href = "/home.html"));
+const goNext = (next) => (next === "photo" ? show("photo") : finish());
+let me = null;
+// Last step before the app: ask for location / camera / phone-sharing once on this device.
+async function finish() {
+  const r = await fetch("/api/me"); if (!r.ok) return show("login");
+  me = (await r.json()).user;
+  if (permsDone(me.id)) return (location.href = "/home.html");
+  $("perm-insecure").classList.toggle("hidden", secureOk());
+  $("perm-phone").checked = true;
+  show("perms");
+}
+const ST = { granted: ["stGranted", "ok"], denied: ["stDenied", "bad"], unavailable: ["stUnavailable", "bad"] };
+const setSt = (id, v) => { const e = $(id); e.textContent = t(ST[v][0]); e.className = "perm-st " + ST[v][1]; };
+$("perm-allow").onclick = () => busy($("perms-view"), async () => {
+  setSt("perm-loc-st", await askLocation());
+  setSt("perm-cam-st", await askCamera());
+  await post("/api/consent", { sharePhone: $("perm-phone").checked });
+  markPermsDone(me.id);
+  setTimeout(() => (location.href = "/home.html"), 1100);
+});
+$("perm-skip").onclick = (e) => { e.preventDefault(); markPermsDone(me.id); location.href = "/home.html"; };
 let termsNext = "home";
 async function proceed(next) {
   const r = await fetch("/api/me");
@@ -123,8 +144,8 @@ $("photo-input").onchange = async () => {
     $("photo-continue").hidden = false; $("photo-skip").classList.add("hidden");
   } catch { err.textContent = errText("bad_image"); }
 };
-$("photo-continue").onclick = () => (location.href = "/home.html");
-$("photo-skip").onclick = (e) => { e.preventDefault(); location.href = "/home.html"; };
+$("photo-continue").onclick = () => finish();
+$("photo-skip").onclick = (e) => { e.preventDefault(); finish(); };
 
 $("forgot-form").onsubmit = (e) => { e.preventDefault(); busy(e.target, async () => {
   const err = $("forgot-error"), email = $("forgot-email").value.trim();

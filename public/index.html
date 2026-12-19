@@ -86,6 +86,19 @@
       <a href="#" class="switch" id="terms-decline" data-i18n="declineLogout"></a>
     </section>
 
+    <!-- Permissions on this device (asked once per device) -->
+    <section id="perms-view" class="view hidden">
+      <h1 data-i18n="permTitle"></h1>
+      <p class="hint" style="margin-bottom:10px" data-i18n="permIntro"></p>
+      <p class="warn hidden" id="perm-insecure" data-i18n="permInsecure"></p>
+      <div class="perm-row"><div class="perm-ic">📍</div><div class="perm-tx"><b data-i18n="permLoc"></b><span data-i18n="permLocSub"></span></div><em class="perm-st" id="perm-loc-st"></em></div>
+      <div class="perm-row"><div class="perm-ic">📷</div><div class="perm-tx"><b data-i18n="permCam"></b><span data-i18n="permCamSub"></span></div><em class="perm-st" id="perm-cam-st"></em></div>
+      <label class="perm-row perm-phone"><div class="perm-ic">📞</div><div class="perm-tx"><b data-i18n="permPhone"></b><span data-i18n="permPhoneSub"></span></div><input type="checkbox" id="perm-phone" checked></label>
+      <p class="error" id="perm-error" role="alert"></p>
+      <button type="button" class="btn" id="perm-allow" data-i18n="permAllow"></button>
+      <a href="#" class="switch" id="perm-skip" data-i18n="permSkip"></a>
+    </section>
+
     <!-- Optional profile photo, shown right after sign-up -->
     <section id="photo-view" class="view hidden">
       <h1 data-i18n="photoTitle"></h1>

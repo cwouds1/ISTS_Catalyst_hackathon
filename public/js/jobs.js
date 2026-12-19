@@ -1,7 +1,9 @@
-// "Looking for help": pull-up sheet, task form, Currently Posted Jobs, description pop-up and delete.
-import { t } from "./i18n.js";
+// "Looking for help": pull-up sheet, task form, Currently Posted Jobs, description pop-up, applicants and delete.
+import { t, errText } from "./i18n.js";
 import { initSheet } from "./sheet.js";
-import { jobs, addJob, removeJob, onJobsChange, metaOf, durationText } from "./store.js";
+import { state, onChange, createJob, deleteJob, acceptApplicant, metaOf, durationText } from "./store.js";
+import { getPosition } from "./device.js";
+import { toast, el, stars, partnerCard } from "./ui.js";
 const $ = (id) => document.getElementById(id);
 
 const { setOpen } = initSheet({ sheet: $("dsheet"), head: $("dhead"), body: $("dbody"), mode: $("mode-help") });
@@ -34,46 +36,83 @@ function validate() {
   if (files.length > 5 || files.some((f) => !f.type.startsWith("image/"))) bad("photos", "photos");
   return ok;
 }
-
 function reset() {
   $("job-form").reset();
   ["title", "desc", "cat", "dur", "close", "pay", "dest", "photos"].forEach((k) => setErr(k, ""));
 }
 
+$("job-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!validate()) return;
+  const r = await createJob({
+    title: val("f-title"), desc: val("f-desc"), cat: cat.value, payType: $("f-paytype").value, pay: Number(val("f-pay")),
+    dest: val("f-dest"), notes: val("f-notes"), req: val("f-req"),
+    minutes: Math.round(Number(val("f-dur")) * Number($("f-dur-unit").value)),
+    closeHours: Number(val("f-close")) * Number($("f-close-unit").value),
+  });
+  if (r.ok) { reset(); toast(t("published")); } else toast(errText(r.code || "server"));
+});
+$("job-cancel").addEventListener("click", () => { reset(); setOpen(false); });
+
 /* ---------------- Currently Posted Jobs ---------------- */
+const tag = (cls, text) => el("span", "tag " + cls, text);
 function renderJobs() {
   const box = $("job-list");
   box.textContent = "";
-  if (!jobs.length) {
-    const d = document.createElement("div"); d.className = "no-job"; d.textContent = t("noJob");
-    return box.append(d);
-  }
-  const ol = document.createElement("ol"); ol.className = "job-list";
-  jobs.forEach((j) => {
-    const li = document.createElement("li");
-    li.tabIndex = 0; li.setAttribute("role", "button");
-    li.textContent = j.title;
-    const small = document.createElement("small");
-    small.textContent = metaOf(j);
-    li.append(small); ol.append(li);
-    li.addEventListener("click", () => openJob(j, li));
-    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openJob(j, li); } });
+  if (!state.mine.length) return box.append(el("div", "no-job", t("noJob")));
+  const ol = el("ol", "job-list");
+  state.mine.forEach((j) => {
+    const li = el("li"); li.tabIndex = 0; li.setAttribute("role", "button");
+    li.append(document.createTextNode(j.title));
+    const small = el("small", "", metaOf(j));
+    if (j.status === "ASSIGNED") small.append(tag("tag-applied", t("tagAssigned")));
+    else if (j.applicants.length) small.append(tag("tag-wait", `${j.applicants.length} ${t("applicantsCount")}`));
+    li.append(small);
+    if (j.partner) li.append(partnerCard(j.partner, "pcHelper"));      // both persons' details, right in the list
+    ol.append(li);
+    li.addEventListener("click", (e) => { if (!e.target.closest("a")) openJob(j.id, li); });
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openJob(j.id, li); } });
   });
   box.append(ol);
 }
-onJobsChange(renderJobs);
 
 /* ---------------- Job description pop-up ---------------- */
 const overlay = $("job-overlay"), modal = $("job-modal");
-let lastFocus = null, current = null;
-function openJob(j, from) {
-  lastFocus = from; current = j;
+let lastFocus = null, currentId = null;
+const currentJob = () => state.mine.find((j) => j.id === currentId);
+
+function renderApplicants(j) {
+  const box = $("jm-applicants");
+  box.textContent = "";
+  box.append(el("div", "sec-title", t("applicantsTitle")));
+  if (j.partner) return box.append(partnerCard(j.partner, "pcHelper"));
+  if (!j.applicants.length) return box.append(el("div", "no-job", t("noApplicants")));
+  j.applicants.forEach((a) => {
+    const row = el("div", "applicant");
+    const info = el("div", "ap-info");
+    info.append(el("b", "", a.name), el("span", "", `${t("nAge")} ${a.age ?? "-"} · ${stars(a.rating)} · ${a.completed} ${t("nJobs")}`));
+    const btn = el("button", "mini-btn", t("nAccept")); btn.type = "button";
+    btn.onclick = async () => {
+      btn.disabled = true;
+      const r = await acceptApplicant(j.id, a.appId, await getPosition());
+      if (r.ok) toast(t("acceptedToast")); else { toast(errText(r.code || "server")); btn.disabled = false; }
+    };
+    row.append(info, btn); box.append(row);
+  });
+}
+function fillModal(j) {
   $("jm-title").textContent = j.title;
   $("jm-meta").textContent = metaOf(j);
   $("jm-desc").textContent = j.desc;
   $("jm-loc").textContent = j.dest;
   $("jm-time").textContent = durationText(j.minutes);
   $("jm-notes").textContent = j.notes || t("noNotes");
+  $("jm-trash").hidden = j.status !== "OPEN";          // assigned jobs can't simply be deleted
+  renderApplicants(j);
+}
+function openJob(id, from) {
+  const j = state.mine.find((x) => x.id === id); if (!j) return;
+  lastFocus = from; currentId = id; fillModal(j);
   overlay.inert = false; overlay.setAttribute("aria-hidden", "false");
   overlay.classList.add("show");
   modal.scrollTop = 0; modal.focus({ preventScroll: true });
@@ -82,7 +121,7 @@ function closeJob() {
   if (!overlay.classList.contains("show")) return;
   overlay.classList.remove("show");
   overlay.inert = true; overlay.setAttribute("aria-hidden", "true");
-  lastFocus?.focus?.({ preventScroll: true });
+  currentId = null; lastFocus?.focus?.({ preventScroll: true });
 }
 // Clicking anywhere outside the description box closes it; clicks inside do not.
 overlay.addEventListener("click", (e) => { if (!modal.contains(e.target)) closeJob(); });
@@ -94,39 +133,25 @@ function openConfirm() {
   cfOverlay.inert = false; cfOverlay.setAttribute("aria-hidden", "false");
   cfOverlay.classList.add("show"); $("cf-cancel").focus({ preventScroll: true });
 }
-function closeConfirm() {
+function closeConfirm(refocus = true) {
   if (!confirmOpen()) return;
   cfOverlay.classList.remove("show"); cfOverlay.inert = true; cfOverlay.setAttribute("aria-hidden", "true");
-  $("jm-trash").focus({ preventScroll: true });
+  if (refocus) $("jm-trash").focus({ preventScroll: true });
 }
 $("jm-trash").addEventListener("click", openConfirm);
-$("cf-cancel").addEventListener("click", closeConfirm);
+$("cf-cancel").addEventListener("click", () => closeConfirm());
 cfOverlay.addEventListener("click", (e) => { if (!cfBox.contains(e.target)) closeConfirm(); });
-$("cf-delete").addEventListener("click", () => {
-  const job = current;
-  current = null; lastFocus = null;
-  cfOverlay.classList.remove("show"); cfOverlay.inert = true; cfOverlay.setAttribute("aria-hidden", "true");
-  closeJob(); removeJob(job); toast(t("deleted"));
+$("cf-delete").addEventListener("click", async () => {
+  const id = currentId; closeConfirm(false); closeJob();
+  const r = await deleteJob(id);
+  toast(r.ok ? t("deleted") : errText(r.code || "server"));
 });
 // Esc closes the confirmation first, then the description box.
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") (confirmOpen() ? closeConfirm() : closeJob()); });
 
-let toastTimer;
-function toast(msg) {
-  const el = $("toast"); el.textContent = msg; el.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
-}
-
-$("job-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (!validate()) return;
-  addJob({
-    title: val("f-title"), desc: val("f-desc"), pay: Number(val("f-pay")), payType: $("f-paytype").value, cat: cat.value,
-    dest: val("f-dest"), notes: val("f-notes"), req: val("f-req"),
-    minutes: Math.round(Number(val("f-dur")) * Number($("f-dur-unit").value)),
-    closesAt: Date.now() + Number(val("f-close")) * Number($("f-close-unit").value) * 3600_000,
-  });
-  reset(); toast(t("published"));
+onChange(() => {
+  renderJobs();
+  const j = currentJob();                                 // keep an open description box live (new applicants, accepted…)
+  if (currentId !== null) { if (j) fillModal(j); else closeJob(); }
 });
-$("job-cancel").addEventListener("click", () => { reset(); setOpen(false); });
 renderJobs();

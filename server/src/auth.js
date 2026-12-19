@@ -30,7 +30,16 @@ function checkPassword(pw, stored) { const [s, h] = stored.split(":"); return sa
 const AVATARS = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "uploads", "avatars");
 function replaceExisting(email, phone) {
   for (const u of db.prepare("SELECT id FROM users WHERE email=? OR phone=?").all(email, phone)) {
-    try { db.prepare("DELETE FROM users WHERE id=?").run(u.id); unlinkSync(join(AVATARS, u.id + ".jpg")); } catch {}
+    try {
+      db.exec("BEGIN");
+      db.prepare("DELETE FROM notifications WHERE user_id=? OR task_id IN (SELECT id FROM tasks WHERE creator_id=?)").run(u.id, u.id);
+      db.prepare("DELETE FROM applications WHERE worker_id=? OR task_id IN (SELECT id FROM tasks WHERE creator_id=?)").run(u.id, u.id);
+      db.prepare("UPDATE tasks SET assigned_worker_id=NULL WHERE assigned_worker_id=?").run(u.id);
+      db.prepare("DELETE FROM tasks WHERE creator_id=?").run(u.id);
+      db.prepare("DELETE FROM users WHERE id=?").run(u.id);
+      db.exec("COMMIT");
+      try { unlinkSync(join(AVATARS, u.id + ".jpg")); } catch {}
+    } catch { try { db.exec("ROLLBACK"); } catch {} }
   }
 }
 
@@ -109,6 +118,6 @@ export function userFromToken(token) {
   if (!token) return null;
   const s = db.prepare("SELECT user_id, expires_at FROM sessions WHERE token_hash=?").get(sha(token));
   if (!s || new Date(s.expires_at) < new Date()) return null;
-  return db.prepare("SELECT id,email,display_name,phone,language,avatar_url,date_of_birth,terms_accepted_at FROM users WHERE id=? AND status='active'").get(s.user_id) || null;
+  return db.prepare("SELECT id,email,display_name,phone,language,avatar_url,date_of_birth,terms_accepted_at,share_phone FROM users WHERE id=? AND status='active'").get(s.user_id) || null;
 }
 export const logout = (token) => token && db.prepare("DELETE FROM sessions WHERE token_hash=?").run(sha(token));

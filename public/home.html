@@ -138,7 +138,7 @@
   <!-- Opens when the profile picture is clicked -->
   <section class="profile-panel hidden" id="profile-panel" role="dialog" aria-labelledby="pp-title">
     <h2 id="pp-title" data-i18n="myDetails"></h2>
-    <div class="avatar-preview" id="pp-photo"></div>
+    <button type="button" class="avatar-preview pp-big" id="pp-photo" aria-label="View photo"></button>
     <dl>
       <dt data-i18n="lblName"></dt><dd id="pp-name"></dd>
       <dt data-i18n="lblEmail"></dt><dd id="pp-email"></dd>
@@ -163,6 +163,7 @@
         <dt data-i18n="lblTime"></dt><dd id="jm-time"></dd>
         <dt data-i18n="fNotes"></dt><dd id="jm-notes"></dd>
       </dl>
+      <div id="jm-applicants" class="jm-applicants"></div>
     </div>
   </div>
 
@@ -178,9 +179,21 @@
     </div>
   </div>
 
+  <!-- Notifications appear just below the profile picture -->
+  <div class="notif-area" id="notif-area" aria-live="polite"></div>
+
+  <!-- Large view of the profile picture -->
+  <div class="overlay" id="photo-overlay" inert aria-hidden="true">
+    <div class="photo-box" id="photo-box" role="dialog" aria-modal="true" aria-labelledby="photo-name">
+      <div class="photo-big" id="photo-big"></div>
+      <div class="photo-name" id="photo-name"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status"></div>
   <script type="module" src="js/home.js"></script>
   <script type="module" src="js/jobs.js"></script>
   <script type="module" src="js/apply.js"></script>
+  <script type="module" src="js/notif.js"></script>
 </body>
 </html>

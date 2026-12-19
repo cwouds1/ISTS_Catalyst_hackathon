@@ -1,0 +1,387 @@
+MASTER DEVELOPMENT PROMPT — REAL-TIME COMMUNITY WORK AND TASK MARKETPLACE
+Act as a senior full-stack software engineer, UI/UX designer, database architect, security engineer and product developer.
+Build a complete, mobile-first, real-time community task marketplace.
+The platform connects ordinary people who need small jobs done with nearby people willing to perform those jobs for payment.
+The product must be intuitive, fast, trustworthy, location-aware and usable by people without technical knowledge.
+This is a real application, not a static UI mockup.
+1. TECHNICAL ARCHITECTURE
+Use the following architecture unless the existing development environment requires a justified alternative:
+•	Frontend: HTML, CSS and vanilla JavaScript..
+•	Realtime: Server computer Realtime.
+•	Maps: Leaflet with OpenStreetMap-compatible map tiles.
+•	Deployment: Netlify.
+•	Version control: GitHub.
+The website must support multiple users simultaneously from different devices and internet connections.
+  the website should first ask the user for their preferred language .Either English or Nepali. 
+The website should ask the clients to allow the usage of location, phone contacts, and notification.
+The database must be the source of truth.  depend on localStorage for shared application data.
+3. MAIN APPLICATION INTERFACE
+The main screen must be mobile-first and responsive.
+Use three main layout regions:
+A. Top navigation
+At the upper middle of the screen, place two side-by-side selectable buttons:
+•	LOOKING FOR HELP
+•	APPLY TO HELP
+The selected mode must appear slightly darker or more prominent than the other.
+Switching between modes must change the available controls, map markers, task listings and bottom menu.
+Place the account/settings icon at the upper-right corner.
+B. Interactive map
+The map should occupy approximately 60% of the available main screen space.
+Use Leaflet and OpenStreetMap-compatible tiles.
+Show the user's current location after requesting browser geolocation permission.
+If permission is denied, allow manual location selection.
+The map must update live without refreshing the webpage.
+Map features:
+•	Current user location indicator.
+•	Task markers.
+•	Available worker markers.
+•	Marker clustering.
+•	Distance-based filtering.
+•	Interactive marker popups.
+•	Accurate marker removal and updates.
+•	Responsive zoom and pan.
+•	Loading and connection status.
+Use different marker colors for tasks and available workers.
+Do not expose precise personal locations to the general public.
+Public markers must use appropriately approximate locations.
+Only authorized participants may receive precise task or participant location information after mutual acceptance and explicit consent.
+C. Bottom pull-up menu
+Create a draggable bottom sheet.
+It must have:
+•	Collapsed state.
+•	Expanded state.
+•	Smooth opening and closing animation.
+•	Scrollable content.
+•	A visible handle.
+•	Cancel and Publish controls where below apply and looking for buttons.
+When collapsed, provide a small slider or expandable strip above the menu displaying active searches and task notifications.
+When expanded, show the complete form and relevant task listings.
+Do not let the bottom sheet unnecessarily cover the entire map.
+4. MODE ONE: LOOKING FOR HELP
+This mode is for people who want someone to complete a task.
+Map behavior
+Show nearby workers who have explicitly enabled their availability for work.
+Display their approximate locations as distinguishable markers.
+Worker availability must be controlled by the worker.
+A person who has disabled availability or location sharing must not appear as available.
+Task creation menu
+Allow a creator to create a task with the following information:
+•	Task title.
+•	Detailed description.
+•	Task category.
+•	Estimated task duration.
+•	Time until applications close.
+•	Payment amount in NPR.
+•	Payment type: fixed, hourly or negotiable.
+•	Task destination.
+•	Optional photographs.
+•	Special requirements.
+•	Additional notes.
+Validate all fields.
+Ask the user to confirm the approximate task location before publication.
+Provide:
+•	Cancel.
+•	Publish.
+Upon publishing:
+1.	Validate the form.
+2.	Save the task to Server computer.
+3.	Assign ownership to the authenticated creator.
+4.	Make the task available to eligible nearby workers.
+5.	Add its marker to the public map.
+6.	Add its details to the public task feed.
+7.	Notify relevant subscribed users in real time.
+The creator may edit or delete the task while its status is OPEN.
+Once a worker has been selected and confirmed, the task cannot be edited. Provide a controlled cancellation workflow instead of silently deleting an active assignment.
+5. MODE TWO: I WANT APPLY
+This mode is for people searching for tasks.
+Map behavior
+Display nearby OPEN tasks using red or otherwise clearly distinguishable location markers.
+Do not show private assigned tasks.
+When the user selects a task marker, display a small information popup with:
+•	Title.
+•	Description preview.
+•	Payment.
+•	Estimated completion time.
+•	Application closing time.
+•	Approximate location.
+•	Distance from the worker.
+Search and filtering menu
+Allow the user to filter tasks based on:
+•	Task category.
+•	Distance.
+•	Estimated time.
+•	Payment range.
+•	Required availability.
+•	Deadline.
+Search should return relevant available tasks.
+When there are no matches, show a clear no-results message with the option to browse all available work manually.
+Task cards
+Each card should contain:
+•	Task title.
+•	Short description.
+•	Payment.
+•	Estimated work duration.
+•	Distance.
+•	Application closing time.
+•	Task category.
+When a task is selected, reveal additional details and an APPLY button.
+When the user clicks APPLY:
+1.	Verify authentication.
+2.	Verify that the task is still OPEN.
+3.	Prevent duplicate applications.
+4.	Submit the application to Server computer.
+5.	Notify the task creator.
+6.	Update the creator's application list live.
+Multiple users may apply to the same task.
+6. APPLICATION AND WORKER SELECTION SYSTEM
+Implement the following exact assignment process.
+Stage 1: Applications
+Multiple eligible workers may apply for an OPEN task.
+The creator can see:
+•	Applicant name.
+•	Profile image if available.
+•	Rating.
+•	Completed task count.
+•	Application message.
+•	Relevant experience.
+•	Verification status.
+Stage 2: Creator selection
+The creator chooses one applicant.
+The database must atomically reserve the task and create a pending invitation for that specific applicant.
+Other applicants must no longer be eligible for that assignment.
+Stage 3: Worker confirmation
+The selected worker receives a joining invitation.
+They can:
+•	Accept.
+•	Decline.
+If the worker accepts, the task enters ASSIGNED status.
+If the worker declines or the invitation expires, reopen the task if the creator still wants it to remain available.
+Do not allow two users to become assigned to one task.
+Stage 4: Mutual acceptance
+Only after both parties have accepted:
+•	Remove the task from the public map.
+•	Remove it from the public task menu.
+•	Show it privately to the creator and selected worker.
+•	Reveal authorized contact information with appropriate consent.
+•	Enable the active task interface.
+Other applicants must be notified that another worker was selected.
+Preserve application history privately for audit and moderation purposes.
+7. LOCATION AND CONTACT PRIVACY
+Implement three access levels.
+Public browsing:
+•	Approximate task locations.
+•	Approximate available-worker locations.
+•	No precise home addresses.
+•	No public phone numbers.
+Availability mode:
+•	Workers can opt into appearing on the map.
+•	They can immediately turn availability off.
+•	Location sharing can be disabled at any time.
+Mutually accepted tasks:
+•	Reveal the exact task destination to authorized participants.
+•	Allow mutually consented live location sharing during active work.
+•	Allow contact details to be exchanged only with appropriate consent.
+Never continuously track users without their permission.
+Stop sharing when a task is completed, cancelled or location sharing is disabled.
+Implement reasonable location update intervals and avoid excessive background tracking.
+8. WORK COMPLETION SYSTEM
+There must be two separate completion confirmations.
+Worker side
+After finishing the work, the worker clicks:
+MARK WORK COMPLETED.
+Update the task to WORKER_COMPLETED.
+Notify the creator immediately.
+Creator side
+The creator reviews the completion and can:
+•	Confirm completion.
+•	Report a problem.
+If the creator confirms completion, set the task to COMPLETED.
+Only then:
+•	Increase the worker's completed-task count by exactly one.
+•	Enable both parties to submit ratings.
+•	Close the task.
+•	Remove active task information from the active map.
+•	Update the historical task record.
+If either party disputes completion, create a DISPUTED state and provide an appropriate resolution process.
+Include a deadline and administrative review process for cases where the creator does not respond.
+Do not automatically treat silence as confirmation.
+9. RATINGS, REPORTS AND REPUTATION
+Every user should have a public reputation profile containing:
+•	Average rating.
+•	Completed jobs.
+•	Relevant verified activity.
+•	Public reviews.
+Allow both task creators and workers to rate each other after a completed job.
+Only users who actually participated in a verified completed task may submit its rating.
+Allow written reviews with reasonable length limits.
+Reports and strikes
+Do not automatically ban a person simply because three complaints were ignored.
+Implement:
+1.	Report submission.
+2.	Report reason and evidence.
+3.	Notification to the reported person.
+4.	Response option.
+5.	Moderator review.
+6.	Verified violation records.
+7.	Appeals.
+8.	Appropriate restrictions when violations are confirmed.
+Unanswered complaints are not automatically evidence of misconduct.
+Provide block and report functionality.
+10. SETTINGS
+At the upper-right corner, create an account settings menu.
+Include:
+•	Profile settings.
+•	Account information.
+•	Availability toggle.
+•	Location-sharing toggle.
+•	Privacy settings.
+•	Notification settings.
+•	Application history.
+•	Completed work history.
+•	Ratings.
+•	Logout.
+Search radius
+Provide a distance slider ranging from:
+500 metres to 3 kilometres.
+The selected radius must control:
+•	Nearby task searches.
+•	Available worker searches.
+•	Map marker visibility.
+•	Relevant notifications.
+Changing this radius must not expose additional personal information.
+11. REAL-TIME SYSTEM
+Use Server computer Realtime.
+Relevant changes must synchronize between connected devices without manual page refreshes.
+Implement real-time updates for:
+•	New tasks.
+•	Edited tasks.
+•	Task deletion.
+•	New applications.
+•	Applicant selection.
+•	Worker invitations.
+•	Invitation acceptance or rejection.
+•	Assignment status.
+•	Location-sharing changes.
+•	Worker completion.
+•	Creator confirmation.
+•	Ratings and notifications.
+Use appropriate database-change subscriptions and/or authorized Broadcast channels.
+Keep private data on private channels.
+Handle:
+•	Disconnections.
+•	Reconnection.
+•	Duplicate events.
+•	Concurrent assignment attempts.
+•	Stale map markers.
+•	Session expiry.
+•	Lost updates.
+•	Initial-load and subscription race conditions.
+When a device reconnects, fetch current server computer state before treating the live view as current.
+Update Leaflet markers in place rather than rebuilding the entire map.
+13. NOTIFICATIONS
+Provide an in-app notification system.
+Examples:
+•	Someone applied for your task.
+•	You have been selected.
+•	Your invitation was declined.
+•	Your task has been reopened.
+•	Your worker marked the task complete.
+•	Your completion was confirmed.
+•	You received a new rating.
+•	Someone responded to your report.
+Show unread notifications and allow users to mark notifications as read.
+Optional push and SMS notifications can be added later.
+14. USER INTERFACE DESIGN
+The design should feel modern, friendly, trustworthy with smooth animations.
+Prioritize:
+•	Mobile-first layouts.
+•	Smooth bottom-sheet interactions.
+•	Clear navigation.
+•	Readable typography.
+•	Attractive but restrained colors.
+•	Clear map markers.
+•	Responsive task cards.
+•	Simple forms.
+•	Loading indicators.
+•	Empty states.
+•	Error messages.
+•	Success notifications.
+Avoid unnecessary visual complexity.
+The application should be understandable to a first-time user within a few seconds.
+15. ADMINISTRATION AND SAFETY
+Provide an administrative interface for authorized moderators.
+Features:
+•	Review reports.
+•	Review disputes.
+•	Suspend accounts.
+•	Restore accounts.
+•	Review verified violations.
+•	Handle appeals.
+•	Review suspicious activity.
+•	Monitor task abuse.
+•	Review audit events.
+Enforce role-based permissions.
+Do not expose administrator privileges to ordinary users.
+Include prohibited task categories and safety restrictions, especially for hazardous work and vulnerable users.
+16. DEPLOYMENT
+Prepare the application for:
+•	GitHub version control.
+•	Netlify hosting.
+•	Server computer backend.
+•	Public HTTPS access.
+•	Custom domain support in the future.
+Create:
+•	Database migration files.
+•	Environment configuration instructions.
+•	README.
+•	Deployment guide.
+•	Setup instructions.
+•	Integration documentation.
+Use safe handling for public and secret configuration values.
+17. TESTING REQUIREMENTS
+Before calling the application complete, test it with at least two different user accounts on separate devices or browser sessions.
+Test:
+1.	Account registration.
+2.	Login and logout.
+3.	Public task browsing.
+4.	Task creation.
+5.	Multiple simultaneous applications.
+6.	Creator selects one worker.
+7.	Only the selected worker can accept the invitation.
+8.	Two workers cannot become assigned to one task.
+9.	Task disappears from public map after assignment.
+10.	Unauthorized users cannot see private task details.
+11.	Worker marks completion.
+12.	Creator receives notification.
+13.	Creator confirms completion.
+14.	Completed count increases exactly once.
+15.	Both parties can rate.
+16.	Reports and appeals work.
+17.	Location permissions are enforced.
+18.	Map markers synchronize live.
+19.	Reconnection restores the correct application state.
+18. DEVELOPMENT METHOD
+Develop this in phases.
+Phase 1: Project architecture and database design.
+Phase 2: Authentication and profile management.
+Phase 3: Task creation and browsing.
+Phase 4: Leaflet map and geolocation.
+Phase 5: Applications and assignment.
+Phase 6: Real-time synchronization.
+Phase 7: Completion and reputation system.
+Phase 8: Notifications, safety and moderation.
+Phase 9: Responsive UI refinement.
+Phase 10: Full testing and deployment.
+Do not attempt to build everything in a single untested code dump.
+After each phase:
+•	Explain what was implemented.
+•	Show the modified files.
+•	Provide test instructions.
+•	Identify incomplete functionality.
+•	Fix critical errors before moving forward.
+Preserve working functionality when modifying existing code.
+If no existing project exists, create a clean modular project structure.
+Do not invent successful integrations, verified accounts, working payment systems or deployed services.
+The final deliverable must be a functional, secure and testable real-time task marketplace, not merely a visual prototype.
+PRIMARY OBJECTIVE: Create a platform where people can find nearby work or nearby workers, make agreements, complete tasks, build reputation and interact safely through a single real-time application.
+

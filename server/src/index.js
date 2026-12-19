@@ -6,6 +6,7 @@ import * as auth from "./auth.js";
 import { db, dataDir } from "./db.js";
 import * as jobs from "./jobs.js";
 import * as presence from "./presence.js";
+import { scheduleUsersJson, writeUsersJsonNow } from "./usersJson.js";
 import { addClient } from "./events.js";
 import https from "node:https";
 import os from "node:os";
@@ -136,7 +137,10 @@ const handler = async (req, res) => {
       return res.end();
     }
     const path = new URL(req.url, "http://x").pathname;
-    if (path.startsWith("/api/")) return await api(req, res, path);
+    if (path.startsWith("/api/")) {
+      if (req.method !== "GET" && path !== "/api/presence") res.on("finish", scheduleUsersJson);   // any change may touch a user: refresh users.json
+      return await api(req, res, path);
+    }
     const file = normalize(join(pub, path === "/" ? "index.html" : path));
     if (!file.startsWith(pub)) return json(res, 403, { error: "Forbidden" });
     const data = await readFile(file).catch(() => null);
@@ -149,6 +153,7 @@ const handler = async (req, res) => {
   }
 };
 
+writeUsersJsonNow();                                     // users.json is created / brought up to date at start
 createServer(handler).listen(PORT, HOST, () => {
   console.log(`Server running: http://localhost:${PORT}`);
   if (process.env.TEST_MODE === "1") console.log("TEST MODE is ON: signing up again with an existing email or phone replaces that account. Turn it off (TEST_MODE=0) to store data permanently.");

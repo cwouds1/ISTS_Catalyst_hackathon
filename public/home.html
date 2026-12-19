@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home</title><link rel="stylesheet" href="css/login.css"></head>
+<body><main class="card" style="text-align:center">
+  <h1>Welcome</h1><p id="who" class="hint">Loading…</p>
+  <p class="hint">The marketplace (map and tasks) is built in the next phases.</p>
+  <button class="btn" id="out" style="align-self:center">LOG OUT</button>
+</main>
+<script>
+fetch("/api/me").then(r => r.ok ? r.json() : Promise.reject()).then(({user}) => {
+  document.getElementById("who").textContent = user.display_name + " · " + user.email + " · " + user.phone + " (email verified)";
+}).catch(() => location.href = "/");
+document.getElementById("out").onclick = () => fetch("/api/logout", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"}).then(() => location.href = "/");
+</script></body></html>

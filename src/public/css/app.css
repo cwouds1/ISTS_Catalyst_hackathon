@@ -327,6 +327,7 @@ body.profile-open .notif-area { display: none; }
 .app-brand .logo { background: #fff; border-radius: 12px; padding: 2px 3px; height: 42px; box-sizing: border-box; }
 .modes { background: #eef0fd; }
 .dbody { background: linear-gradient(to bottom right, #fff 50%, var(--brand-bg) 50%); }   /* two flat colours meeting on the diagonal, like image1.jpeg */
+.dbody { background: #fff; }   /* the sliding sheet is plain white in both modes (no diagonal pattern) */
 .dbody > .form, .dbody > .jobs { background: #fff; border-radius: 18px; padding: 20px 22px 22px; box-shadow: 0 6px 22px rgba(31, 41, 55, .18); border-left: 0; }
 .dbody > .jobs { position: static; align-self: start; }
 .dbody { padding-top: 14px; }

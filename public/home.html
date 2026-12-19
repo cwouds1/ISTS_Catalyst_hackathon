@@ -29,16 +29,71 @@
       </div>
     </header>
 
-    <!-- Mode 1: LOOKING FOR HELP (task creators) -->
+    <!-- Mode 1: LOOKING FOR HELP (task creators): map behind, pull-up sheet in front -->
     <section class="mode" id="mode-help" role="tabpanel" aria-labelledby="tab-help">
       <div class="map-area"><div class="big">🗺️</div><b data-i18n="mapSoon"></b><span data-i18n="mapSoonSub"></span></div>
-      <div class="sheet">
-        <div class="handle"></div>
-        <div class="mode-title" data-i18n="helpTitle"></div>
-        <div class="mode-sub" data-i18n="helpSub"></div>
-        <h3 data-i18n="myTasks"></h3>
-        <div class="empty" data-i18n="myTasksEmpty"></div>
-        <button class="action" disabled><span data-i18n="postTask"></span> · <span data-i18n="soon"></span></button>
+
+      <div class="dsheet" id="dsheet">
+        <div class="dhead" id="dhead" role="button" tabindex="0" aria-expanded="false" aria-controls="dbody">
+          <div class="handle"></div>
+          <div class="dhead-row">
+            <div><div class="mode-title" data-i18n="helpTitle"></div><div class="mode-sub" style="margin-bottom:0" data-i18n="pullUp"></div></div>
+            <span class="chev">▲</span>
+          </div>
+        </div>
+
+        <div class="dbody" id="dbody">
+          <form class="form" id="job-form" novalidate>
+            <h2 data-i18n="formTitle"></h2>
+
+            <div class="row"><label for="f-title" data-i18n="fTitle"></label>
+              <div class="ctl"><input id="f-title" maxlength="100" autocomplete="off"><p class="ferr" id="e-title"></p></div></div>
+
+            <div class="row"><label for="f-desc" data-i18n="fDesc"></label>
+              <div class="ctl"><textarea id="f-desc" maxlength="2000"></textarea><p class="ferr" id="e-desc"></p></div></div>
+
+            <div class="row"><label for="f-cat" data-i18n="fCat"></label>
+              <div class="ctl"><select id="f-cat"></select><p class="ferr" id="e-cat"></p></div></div>
+
+            <div class="row"><label for="f-dur" data-i18n="fDur"></label>
+              <div class="ctl"><div class="pair"><input id="f-dur" type="number" min="1" inputmode="numeric">
+                <select id="f-dur-unit"><option value="1" data-i18n="uMin"></option><option value="60" data-i18n="uHour" selected></option><option value="1440" data-i18n="uDay"></option></select></div>
+                <p class="ferr" id="e-dur"></p></div></div>
+
+            <div class="row"><label for="f-close" data-i18n="fClose"></label>
+              <div class="ctl"><div class="pair"><input id="f-close" type="number" min="1" inputmode="numeric">
+                <select id="f-close-unit"><option value="1" data-i18n="uHour" selected></option><option value="24" data-i18n="uDay"></option></select></div>
+                <p class="ferr" id="e-close"></p></div></div>
+
+            <div class="row"><label for="f-pay" data-i18n="fPayAmt"></label>
+              <div class="ctl"><input id="f-pay" type="number" min="0" inputmode="numeric"><p class="ferr" id="e-pay"></p></div></div>
+
+            <div class="row"><label for="f-paytype" data-i18n="fPayType"></label>
+              <div class="ctl"><select id="f-paytype"><option value="fixed" data-i18n="ptFixed"></option><option value="hourly" data-i18n="ptHourly"></option><option value="negotiable" data-i18n="ptNeg"></option></select></div></div>
+
+            <div class="row"><label for="f-dest" data-i18n="fDest"></label>
+              <div class="ctl"><input id="f-dest" maxlength="200" autocomplete="off"><p class="ferr" id="e-dest"></p></div></div>
+
+            <div class="row"><label for="f-photos" data-i18n="fPhotos"></label>
+              <div class="ctl"><input id="f-photos" type="file" accept="image/*" multiple><p class="ferr" id="e-photos"></p></div></div>
+
+            <div class="row"><label for="f-req" data-i18n="fReq"></label>
+              <div class="ctl"><textarea id="f-req" maxlength="500"></textarea></div></div>
+
+            <div class="row"><label for="f-notes" data-i18n="fNotes"></label>
+              <div class="ctl"><textarea id="f-notes" maxlength="500"></textarea></div></div>
+
+            <div class="form-actions">
+              <button type="button" class="btn2 cancel" id="job-cancel" data-i18n="cancel"></button>
+              <button type="submit" class="btn2 publish" data-i18n="publish"></button>
+            </div>
+          </form>
+
+          <aside class="jobs">
+            <h2 data-i18n="postedJobs"></h2>
+            <div id="job-list"></div>
+          </aside>
+        </div>
       </div>
     </section>
 
@@ -70,6 +125,8 @@
       <dt data-i18n="lblLang"></dt><dd id="pp-lang"></dd>
     </dl>
   </section>
+  <div class="toast" id="toast" role="status"></div>
   <script type="module" src="js/home.js"></script>
+  <script type="module" src="js/jobs.js"></script>
 </body>
 </html>

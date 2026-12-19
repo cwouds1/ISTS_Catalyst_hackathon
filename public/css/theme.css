@@ -1,36 +1,32 @@
-/* Shared look for the whole site. Change colours here to restyle everything. */
+/* Shared look for the whole site: plain solid colours, no gradients. Change colours here. */
 :root {
-  --c1: #14b8a6;          /* teal */
-  --c2: #4f6df0;          /* blue-indigo */
-  --accent: #3b82f6;
-  --ink: #1f2540;
-  --muted: #7a85a3;
+  --primary: #0d9488;     /* teal */
+  --primary-dark: #0b7a70;
+  --accent: #4f46e5;      /* indigo */
+  --bg: #eef2f6;
+  --ink: #1f2937;
+  --muted: #6b7280;
+  --line: #e2e6ee;
   --danger: #c0392b;
-  --radius: 16px;
-  --shadow: 0 8px 30px rgba(30, 50, 110, .25);
+  --radius: 14px;
+  --shadow: 0 6px 24px rgba(31, 41, 55, .15);
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
-body { font-family: "Montserrat", "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
-body.gradient-bg {
-  display: flex; align-items: center; justify-content: center;
-  background:
-    linear-gradient(to bottom left, #fff 50%, transparent 50%),
-    linear-gradient(to bottom left, var(--c1), var(--c2));
-}
+body { font-family: "Montserrat", "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+body.plain-bg { display: flex; align-items: center; justify-content: center; }
 .card { width: 340px; max-width: calc(100vw - 32px); min-height: 360px; background: #fff;
   border-radius: var(--radius); padding: 28px 24px 20px; box-shadow: var(--shadow); }
 .view { display: flex; flex-direction: column; min-height: 310px; }
 .hidden { display: none !important; }
 h1 { text-align: center; font-size: 20px; margin-bottom: 24px; }
-input { width: 100%; border: 0; border-radius: 999px; padding: 11px 16px; margin-bottom: 14px;
-  font: inherit; font-size: 14px; background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.15); outline: none; }
-input:focus { box-shadow: 0 3px 10px rgba(20, 184, 166, .55); }
+input { width: 100%; border: 1px solid var(--line); border-radius: 999px; padding: 11px 16px; margin-bottom: 14px;
+  font: inherit; font-size: 14px; background: #fff; outline: none; }
+input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(13, 148, 136, .18); }
 .btn { align-self: center; margin-top: 10px; border: 0; cursor: pointer; padding: 11px 30px;
   border-radius: 999px; color: #fff; font: inherit; font-size: 13px; font-weight: 600;
-  background: linear-gradient(90deg, var(--c1), var(--accent)); box-shadow: 0 4px 12px rgba(40, 110, 220, .45);
-  transition: transform .15s, box-shadow .15s; }
-.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(40, 110, 220, .55); }
+  background: var(--primary); transition: background .15s, transform .15s; }
+.btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
 .btn:disabled { opacity: .6; cursor: wait; }
 .error { color: var(--danger); font-size: 12px; text-align: center; min-height: 16px; }
 .hint { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 18px; }
@@ -40,22 +36,21 @@ input:focus { box-shadow: 0 3px 10px rgba(20, 184, 166, .55); }
 .lang-links a { color: var(--muted); text-decoration: none; }
 .lang-links a:hover { text-decoration: underline; }
 .lang-btn { width: 100%; padding: 14px; margin-bottom: 14px; font-size: 16px; }
-.lang-btn.alt { background: linear-gradient(90deg, var(--accent), var(--c2)); }
-.forgot { align-self: flex-end; margin: -4px 6px 6px 0; font-size: 12px; color: var(--accent); text-decoration: none; }
+.lang-btn.alt { background: var(--accent); }
+.forgot { align-self: flex-end; margin: -4px 6px 6px 0; font-size: 12px; color: var(--primary); text-decoration: none; }
 .forgot:hover { text-decoration: underline; }
 .code-box { text-align: center; font: 700 17px ui-monospace, Menlo, monospace; letter-spacing: 3px; padding: 12px 8px; line-height: 1.7;
-  border-radius: 12px; background: #eefaf8; border: 2px dashed var(--c1); user-select: all; word-break: break-all; }
-.btn.ghost { background: #fff; color: var(--accent); box-shadow: 0 3px 10px rgba(0,0,0,.15); margin-top: 12px; }
-.avatar-preview { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 6px; background: #eef1f8 center/cover no-repeat;
-  box-shadow: 0 3px 10px rgba(0,0,0,.15); display: flex; align-items: center; justify-content: center; font-size: 44px; color: #b8c0d8; }
+  border-radius: 12px; background: #eefaf8; border: 2px dashed var(--primary); user-select: all; word-break: break-all; }
+.btn.ghost { background: #fff; color: var(--primary); border: 1px solid var(--primary); margin-top: 12px; }
+.btn.ghost:hover { background: #eefaf8; }
+.avatar-preview { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 6px; background: #e8ebf2 center/cover no-repeat;
+  display: flex; align-items: center; justify-content: center; font-size: 44px; color: #b8c0d8; }
 .avatar-preview:empty::before { content: "👤"; }
-.avatar-bubble { width: 36px; height: 36px; flex: none; border-radius: 50%; background: #eef1f8 center/cover no-repeat; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
-.brand { text-align: center; font: 800 32px/1.1 "Poppins", "Montserrat", "Segoe UI", system-ui, sans-serif; letter-spacing: .5px;
-  margin: 0 0 20px; background: linear-gradient(90deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.avatar-bubble { cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff;
-  background-color: var(--c2); border: 0; padding: 0; font-size: 15px; }
-.profile-panel { position: fixed; top: 52px; right: 12px; width: 280px; max-width: calc(100vw - 24px); background: #fff; border-radius: var(--radius);
-  box-shadow: var(--shadow); padding: 20px; z-index: 10; }
+.avatar-bubble { width: 36px; height: 36px; flex: none; border-radius: 50%; background: #e8ebf2 center/cover no-repeat; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; background-color: var(--accent); border: 0; padding: 0; font-size: 15px; }
+.brand { text-align: center; font: 800 32px/1.1 "Poppins", "Montserrat", "Segoe UI", system-ui, sans-serif; letter-spacing: .5px; margin: 0 0 20px; color: var(--primary); }
+.profile-panel { position: fixed; top: 56px; right: 12px; width: 280px; max-width: calc(100vw - 24px); background: #fff; border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 20px; z-index: 20; }
 .profile-panel h2 { font-size: 15px; text-align: center; margin-bottom: 12px; }
 .profile-panel .avatar-preview { width: 84px; height: 84px; font-size: 32px; margin-bottom: 14px; }
 .profile-panel dl { font-size: 13px; }

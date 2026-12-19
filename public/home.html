@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sathi Sewa</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" id="fav-png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <!-- Font loads in the background; the page never waits for it (works offline too) -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -168,6 +172,7 @@
       </button>
       <h3 id="jm-title"></h3>
       <p class="jm-meta" id="jm-meta"></p>
+      <div class="jm-status" id="jm-status"></div>
       <p class="jm-desc" id="jm-desc"></p>
       <dl>
         <dt data-i18n="lblLocation"></dt><dd id="jm-loc"></dd>
@@ -187,6 +192,31 @@
         <button type="button" class="btn2 cancel" id="cf-cancel" data-i18n="cancel"></button>
         <button type="button" class="btn2 danger" id="cf-delete" data-i18n="delete"></button>
       </div>
+    </div>
+  </div>
+
+  <!-- Helper confirms the work is finished -->
+  <div class="overlay confirm" id="cm-overlay" inert aria-hidden="true">
+    <div class="confirm-box" id="cm-box" role="alertdialog" aria-modal="true" aria-labelledby="cm-title" aria-describedby="cm-text" tabindex="-1">
+      <h4 id="cm-title" data-i18n="cmTitle"></h4>
+      <p id="cm-text"></p>
+      <div class="cf-actions">
+        <button type="button" class="btn2 cancel" id="cm-no" data-i18n="cmNo"></button>
+        <button type="button" class="btn2 publish" id="cm-yes" data-i18n="cmYes"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rate the person who posted the job (shown to the helper right after completion) -->
+  <div class="overlay rate" id="rate-overlay" inert aria-hidden="true">
+    <div class="rate-box" id="rate-box" role="dialog" aria-modal="true" aria-labelledby="rt-title" tabindex="-1">
+      <div class="rate-avatar no-photo" id="rt-avatar"></div>
+      <h4 id="rt-title" data-i18n="rateTitle"></h4>
+      <p class="rt-for" id="rt-for"></p>
+      <div class="stars" id="rt-stars" role="radiogroup" data-i18n-aria="rateTitle"></div>
+      <div class="rate-label" id="rt-label" aria-live="polite">&nbsp;</div>
+      <button type="button" class="btn2 publish rate-submit" id="rt-submit" disabled data-i18n="rateSubmit"></button>
+      <button type="button" class="link-btn rate-later" id="rt-later" data-i18n="rateLater"></button>
     </div>
   </div>
 

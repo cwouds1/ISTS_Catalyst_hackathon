@@ -56,6 +56,12 @@ $("job-cancel").addEventListener("click", () => { reset(); setOpen(false); });
 
 /* ---------------- Currently Posted Jobs ---------------- */
 const tag = (cls, text) => el("span", "tag " + cls, text);
+// "Completed" sits to the right of "Assigned". Only the helper can press it (from their own Applied Jobs), so here it is greyed out.
+function completedBtn() {
+  const b = el("button", "complete-btn is-off", t("btnCompleted")); b.type = "button"; b.tabIndex = -1;
+  b.setAttribute("aria-disabled", "true"); b.title = t("completedOnlyHelper");
+  return b;
+}
 function renderJobs() {
   const box = $("job-list");
   box.textContent = "";
@@ -65,7 +71,7 @@ function renderJobs() {
     const li = el("li"); li.tabIndex = 0; li.setAttribute("role", "button");
     li.append(document.createTextNode(j.title));
     const small = el("small", "", metaOf(j));
-    if (j.status === "ASSIGNED") small.append(tag("tag-applied", t("tagAssigned")));
+    if (j.status === "ASSIGNED") { const grp = el("span", "tag-group"); grp.append(tag("tag-applied", t("tagAssigned")), completedBtn()); small.append(grp); }
     else if (j.applicants.length) small.append(tag("tag-wait", `${j.applicants.length} ${t("applicantsCount")}`));
     li.append(small);
     if (j.partner) li.append(partnerCard(j.partner, "pcHelper"));      // both persons' details, right in the list
@@ -108,6 +114,12 @@ function fillModal(j) {
   $("jm-time").textContent = durationText(j.minutes);
   $("jm-notes").textContent = j.notes || t("noNotes");
   $("jm-trash").hidden = j.status !== "OPEN";          // assigned jobs can't simply be deleted
+  const st = $("jm-status");                                // Assigned + Completed, shown in the description
+  st.textContent = "";
+  if (j.status === "ASSIGNED") {
+    st.append(tag("tag-applied", t("tagAssigned")));
+    const b = completedBtn(); b.onclick = () => toast(t("completedOnlyHelper")); st.append(b);
+  }
   renderApplicants(j);
 }
 function openJob(id, from) {

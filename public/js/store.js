@@ -1,7 +1,7 @@
 // Shared state, loaded from the server (the database is the source of truth) and kept live over Server-Sent Events.
 import { t, getLang } from "./i18n.js";
 
-export const state = { mine: [], open: [], applied: [], notifications: [] };
+export const state = { mine: [], open: [], applied: [], notifications: [], toRate: [] };
 const subs = new Set();
 export const onChange = (fn) => subs.add(fn);
 const emit = () => subs.forEach((fn) => fn());
@@ -14,14 +14,19 @@ async function call(method, url, body) {
   } catch { return { ok: false, status: 0, code: "network" }; }
 }
 
-let busy = false, again = false;
+let busy = false, again = false, lastSig = "";
 export async function refresh() {
   if (busy) { again = true; return; }
   busy = true;
   try {
     const r = await call("GET", "/api/state");
     if (r.status === 401 || r.code === "terms_required") return void (location.href = "/");
-    if (r.ok) { state.mine = r.mine; state.open = r.open; state.applied = r.applied; state.notifications = r.notifications; emit(); }
+    if (r.ok) {
+      const sig = JSON.stringify([r.mine, r.open, r.applied, r.notifications, r.toRate]);
+      if (sig === lastSig) return;                       // nothing changed: don't redraw (a redraw in the middle of a click would swallow it)
+      lastSig = sig;
+      state.mine = r.mine; state.open = r.open; state.applied = r.applied; state.notifications = r.notifications; state.toRate = r.toRate || []; emit();
+    }
   } finally { busy = false; if (again) { again = false; refresh(); } }
 }
 // Live updates. After any (re)connect, fetch the full current state before trusting the screen.
@@ -38,6 +43,8 @@ export const deleteJob = (id) => act(call("DELETE", `/api/jobs/${id}`));
 export const applyTo = (id, pos) => act(call("POST", `/api/jobs/${id}/apply`, pos || {}));
 export const cancelApply = (id) => act(call("POST", `/api/jobs/${id}/cancel`, {}));
 export const acceptApplicant = (id, applicationId, pos) => act(call("POST", `/api/jobs/${id}/accept`, { applicationId, ...(pos || {}) }));
+export const completeJob = (id) => act(call("POST", `/api/jobs/${id}/complete`, {}));
+export const rateJob = (id, score) => act(call("POST", `/api/jobs/${id}/rate`, { score }));
 export const dismiss = (ids) => act(call("POST", "/api/notifications/read", { ids }));
 
 export const PAY_KEY = { fixed: "ptFixed", hourly: "ptHourly", negotiable: "ptNeg" };

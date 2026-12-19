@@ -13,7 +13,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 const pub = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
 const PORT = Number(process.env.PORT || 3000), HOST = process.env.HOST || "::";
-const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
+const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
 
 const AVATAR_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "uploads", "avatars");
 const MAX_AVATAR = 300_000;
@@ -55,7 +55,7 @@ async function api(req, res, path) {
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
       res.write("retry: 2000\n\n"); addClient(u.id, res); return;
     }
-    const m = /^\/api\/jobs\/(\d+)(?:\/(apply|cancel|accept))?$/.exec(path);
+    const m = /^\/api\/jobs\/(\d+)(?:\/(apply|cancel|accept|complete|rate))?$/.exec(path);
     if (req.method === "DELETE" && m && !m[2]) { jobs.deleteJob(u, Number(m[1])); return json(res, 200, { ok: true }); }
     if (req.method === "POST") {
       const b = await body(req);
@@ -63,6 +63,8 @@ async function api(req, res, path) {
       if (m?.[2] === "apply") { jobs.applyTo(u, Number(m[1]), b); return json(res, 200, { ok: true }); }
       if (m?.[2] === "cancel") { jobs.cancelApply(u, Number(m[1])); return json(res, 200, { ok: true }); }
       if (m?.[2] === "accept") { jobs.acceptApplicant(u, Number(m[1]), b); return json(res, 200, { ok: true }); }
+      if (m?.[2] === "complete") { jobs.completeJob(u, Number(m[1])); return json(res, 200, { ok: true }); }
+      if (m?.[2] === "rate") { jobs.rateJob(u, Number(m[1]), b); return json(res, 200, { ok: true }); }
       if (path === "/api/notifications/read") { jobs.markRead(u, b); return json(res, 200, { ok: true }); }
       if (path === "/api/consent") { jobs.setConsent(u, b); return json(res, 200, { ok: true }); }
     }

@@ -3,6 +3,7 @@ import { permsDone, askAll, permState, secureOk } from "./device.js";
 import { connect } from "./store.js";
 import { uploadPhoto, removePhoto } from "./photo.js";
 import { toast } from "./ui.js";
+import { setFavicon } from "./favicon.js";
 const $ = (id) => document.getElementById(id);
 applyLang();
 
@@ -15,6 +16,7 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   const setBg = (e, url) => { e.style.backgroundImage = url ? `url(${url})` : ""; e.classList.toggle("no-photo", !url); };
   const showPhoto = () => {
     setBg(btn, user.avatar_url); setBg(big, user.avatar_url); setBg(pic, user.avatar_url);
+    setFavicon(user.avatar_url);                                  // tab icon follows your photo
     $("pp-edit").textContent = t(user.avatar_url ? "editPhoto" : "addPhoto");
     $("pp-remove").hidden = !user.avatar_url;
     big.setAttribute("aria-label", t(user.avatar_url ? "viewPhoto" : "addPhoto"));

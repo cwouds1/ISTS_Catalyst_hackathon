@@ -33,6 +33,8 @@ function card(n) {
     c.append(btn);
   } else if (n.type === "application_accepted") {
     c.append(head("nAccepted", n), el("p", "nc-text", fmt(t("nAcceptedText"), { title: n.jobTitle })));
+  } else if (n.type === "job_completed") {
+    c.append(head("nJobDone", n), el("p", "nc-text", fmt(t("nJobDoneText"), { name: n.helperName, title: n.jobTitle })));
   } else {
     c.append(head("nNotSelected", n), el("p", "nc-text", fmt(t("nNotSelectedText"), { title: n.jobTitle })));
   }

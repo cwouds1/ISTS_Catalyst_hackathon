@@ -45,7 +45,6 @@ input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(13, 148, 
 .btn.ghost:hover { background: #eefaf8; }
 .avatar-preview { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 6px; background: #e8ebf2 center/cover no-repeat;
   display: flex; align-items: center; justify-content: center; font-size: 44px; color: #b8c0d8; }
-.avatar-preview:empty::before { content: "👤"; }
 .avatar-bubble { width: 36px; height: 36px; flex: none; border-radius: 50%; background: #e8ebf2 center/cover no-repeat; cursor: pointer;
   display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; background-color: var(--accent); border: 0; padding: 0; font-size: 15px; }
 .brand { text-align: center; font: 800 32px/1.1 "Poppins", "Montserrat", "Segoe UI", system-ui, sans-serif; letter-spacing: .5px; margin: 0 0 20px; color: var(--primary); }

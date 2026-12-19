@@ -33,6 +33,9 @@ function replaceExisting(email, phone) {
   for (const u of db.prepare("SELECT id FROM users WHERE email=? OR phone=?").all(email, phone)) {
     try {
       db.exec("BEGIN");
+      for (const r of db.prepare("SELECT ratee_id, score FROM ratings WHERE rater_id=? AND ratee_id<>?").all(u.id, u.id))   // take this person's ratings back out of other people's averages
+        db.prepare("UPDATE users SET rating_sum = rating_sum - ?, rating_count = rating_count - 1 WHERE id=?").run(r.score, r.ratee_id);
+      db.prepare("DELETE FROM ratings WHERE rater_id=? OR ratee_id=? OR task_id IN (SELECT id FROM tasks WHERE creator_id=?)").run(u.id, u.id, u.id);
       db.prepare("DELETE FROM notifications WHERE user_id=? OR task_id IN (SELECT id FROM tasks WHERE creator_id=?)").run(u.id, u.id);
       db.prepare("DELETE FROM applications WHERE worker_id=? OR task_id IN (SELECT id FROM tasks WHERE creator_id=?)").run(u.id, u.id);
       db.prepare("UPDATE tasks SET assigned_worker_id=NULL WHERE assigned_worker_id=?").run(u.id);

@@ -4,15 +4,14 @@ Real-time, mobile-first marketplace where people post small jobs and nearby work
 Stack: vanilla JS + Leaflet frontend, Node.js server, SQLite, WebSockets. English and Nepali.
 
 ## Status
-Phase 1 (architecture + database) complete. Login, sign-up and **email OTP verification** work. See `docs/ARCHITECTURE.md`.
+Phase 1 (architecture + database) complete. Login and sign-up (email, phone, password) work. No email verification or password reset. See `docs/ARCHITECTURE.md`.
 
 ## Run locally
 ```
 npm install
-cp .env.example .env        # optional; set SMTP_URL to send real emails
+cp .env.example .env        # optional
 npm start                   # http://localhost:3000
 ```
-With no `SMTP_URL`, the 6-digit OTP is printed in the server terminal (dev only).
 
 ## Phases
 1 Architecture & DB · 2 Auth & profiles · 3 Tasks · 4 Map & geolocation · 5 Applications & assignment ·

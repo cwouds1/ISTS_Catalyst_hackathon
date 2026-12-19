@@ -35,5 +35,4 @@ input:focus { box-shadow: 0 3px 10px rgba(130, 120, 240, .5); }
 }
 .switch:hover { text-decoration: underline; }
 .hint { text-align: center; font-size: 13px; color: #667; margin-bottom: 18px; }
-#otp-code { text-align: center; letter-spacing: 6px; font-size: 18px; }
 .btn:disabled { opacity: .6; cursor: wait; }

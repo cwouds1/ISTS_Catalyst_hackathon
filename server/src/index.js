@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import * as auth from "./auth.js";
 
 const pub = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
-const PORT = Number(process.env.PORT || 3000), HOST = process.env.HOST || "0.0.0.0";
+const PORT = Number(process.env.PORT || 3000), HOST = process.env.HOST || "::";
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
 
 const cookieToken = (req) => /(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie || "")?.[1];
@@ -30,10 +30,8 @@ async function api(req, res, path) {
   }
   if (req.method !== "POST") throw new auth.HttpError(404, "Not found");
   const b = await body(req);
-  if (path === "/api/signup") return json(res, 200, await auth.signup(b));
-  if (path === "/api/resend") return json(res, 200, await auth.resend(b));
-  if (path === "/api/verify") { const { token } = auth.verifyOtp(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }
-  if (path === "/api/login") { const { token } = await auth.login(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }
+  if (path === "/api/signup") { const { token } = auth.signup(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }
+  if (path === "/api/login") { const { token } = auth.login(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }
   if (path === "/api/logout") { auth.logout(cookieToken(req)); setCookie(res, "", 0); return json(res, 200, { ok: true }); }
   throw new auth.HttpError(404, "Not found");
 }

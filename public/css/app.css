@@ -7,7 +7,7 @@ body[data-mode="apply"] { --m: #4f46e5; --mdark: #4338ca; --tint: #ececfd; }
   border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
 .app-brand { justify-self: start; display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--primary);
   font: 800 20px/1 "Poppins", "Montserrat", "Segoe UI", system-ui, sans-serif; letter-spacing: .3px; white-space: nowrap; }
-.app-brand .logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #e6f5f3; font-size: 17px; }
+.app-brand .logo { display: block; width: auto; height: 40px; flex: none; }
 .account { justify-self: end; display: flex; align-items: center; gap: 10px; }
 
 /* Two-mode switch: the selected one is darker with a soft shadow */

@@ -1,5 +1,8 @@
 import { randomBytes, randomInt, scryptSync, createHash, timingSafeEqual } from "node:crypto";
 import { db } from "./db.js";
+import { unlinkSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SESSION_MS = 7 * 24 * 3600 * 1000;
 const sha = (s) => createHash("sha256").update(s).digest("hex");
@@ -23,6 +26,14 @@ const parseHashes = (v) => { try { const a = JSON.parse(v); return Array.isArray
 const DUMMY = hashPassword("dummy-for-timing");
 function checkPassword(pw, stored) { const [s, h] = stored.split(":"); return same(scryptSync(pw, s, 64).toString("hex"), h); }
 
+// TEST_MODE=1 only: delete any account that uses this email or phone (and its photo), so the same details can be entered again.
+const AVATARS = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "uploads", "avatars");
+function replaceExisting(email, phone) {
+  for (const u of db.prepare("SELECT id FROM users WHERE email=? OR phone=?").all(email, phone)) {
+    try { db.prepare("DELETE FROM users WHERE id=?").run(u.id); unlinkSync(join(AVATARS, u.id + ".jpg")); } catch {}
+  }
+}
+
 export function signup({ name, email, phone, password, language }) {
   name = String(name || "").trim(); email = String(email || "").trim().toLowerCase();
   const p = normalizePhone(phone);
@@ -30,6 +41,7 @@ export function signup({ name, email, phone, password, language }) {
   if (!validEmail(email)) throw new HttpError(400, "Enter a valid email address.", "invalid_email");
   if (!p) throw new HttpError(400, "Enter a valid Nepal mobile number.", "invalid_phone");
   if (typeof password !== "string" || password.length < 8 || password.length > 200) throw new HttpError(400, "Password must be at least 8 characters.", "weak_password");
+  if (process.env.TEST_MODE === "1") replaceExisting(email, p);   // test only: re-registering replaces the old account
   if (db.prepare("SELECT 1 FROM users WHERE email=?").get(email)) throw new HttpError(409, "An account with this email already exists.", "email_taken");
   if (db.prepare("SELECT 1 FROM users WHERE phone=?").get(p)) throw new HttpError(409, "This phone number is already registered.", "phone_taken");
   const recoveryCodes = newRecoveryCodes();

@@ -83,4 +83,7 @@ createServer(async (req, res) => {
     if (e instanceof auth.HttpError) return json(res, e.status, { error: e.message, ...e.extra });
     console.error(e); json(res, 500, { error: "Server error" });
   }
-}).listen(PORT, HOST, () => console.log(`Server running: http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => {
+  console.log(`Server running: http://localhost:${PORT}`);
+  if (process.env.TEST_MODE === "1") console.log("TEST MODE is ON: signing up again with an existing email or phone replaces that account. Turn it off (TEST_MODE=0) to store data permanently.");
+});

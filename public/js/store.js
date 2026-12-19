@@ -8,7 +8,16 @@ const subs = new Set();
 const notify = () => subs.forEach((fn) => fn());
 export const onJobsChange = (fn) => subs.add(fn);
 export const addJob = (job) => { jobs.push({ id: nextId++, createdAt: Date.now(), ...job }); notify(); };
-export const removeJob = (job) => { const i = jobs.indexOf(job); if (i >= 0) jobs.splice(i, 1); notify(); };
+export const removeJob = (job) => {
+  const i = jobs.indexOf(job); if (i >= 0) jobs.splice(i, 1);
+  const k = applied.indexOf(job); if (k >= 0) applied.splice(k, 1);       // a deleted job can no longer be applied for
+  notify();
+};
+// Jobs this user pressed "Apply" on (in this page only, like the jobs themselves).
+export const applied = [];
+export const isApplied = (job) => applied.includes(job);
+export const cancelApply = (job) => { const k = applied.indexOf(job); if (k >= 0) { applied.splice(k, 1); notify(); } };
+export const applyTo = (job) => { if (jobs.includes(job) && !isApplied(job)) { applied.push(job); notify(); } };
 
 export const PAY_KEY = { fixed: "ptFixed", hourly: "ptHourly", negotiable: "ptNeg" };
 export const metaOf = (j) => `NPR ${j.pay} · ${t(PAY_KEY[j.payType])} · ${t("cat_" + j.cat)}`;

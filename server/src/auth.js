@@ -14,10 +14,12 @@ export function normalizePhone(v) {
 const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254;
 
 function hashPassword(pw) { const s = randomBytes(16).toString("hex"); return s + ":" + scryptSync(pw, s, 64).toString("hex"); }
-// Recovery code: 16 chars from an unambiguous alphabet (80 bits), shown as XXXX-XXXX-XXXX-XXXX.
-const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function newRecoveryCode() { let c = ""; for (let i = 0; i < 16; i++) c += ALPHA[randomInt(ALPHA.length)]; return c.match(/.{4}/g).join("-"); }
+// Recovery codes: 5 codes of 5 characters (e.g. ABCD1). Any ONE resets the password; a reset issues a fresh set of 5.
+const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ123456789";
+const newRecoveryCodes = () => Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(""));
 const cleanCode = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const hashCodes = (codes) => JSON.stringify(codes.map((c) => hashPassword(c)));
+const parseHashes = (v) => { try { const a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch { return v ? [v] : []; } };
 const DUMMY = hashPassword("dummy-for-timing");
 function checkPassword(pw, stored) { const [s, h] = stored.split(":"); return same(scryptSync(pw, s, 64).toString("hex"), h); }
 
@@ -30,9 +32,9 @@ export function signup({ name, email, phone, password, language }) {
   if (typeof password !== "string" || password.length < 8 || password.length > 200) throw new HttpError(400, "Password must be at least 8 characters.", "weak_password");
   if (db.prepare("SELECT 1 FROM users WHERE email=?").get(email)) throw new HttpError(409, "An account with this email already exists.", "email_taken");
   if (db.prepare("SELECT 1 FROM users WHERE phone=?").get(p)) throw new HttpError(409, "This phone number is already registered.", "phone_taken");
-  const recoveryCode = newRecoveryCode();
-  const r = db.prepare("INSERT INTO users(email,password_hash,display_name,phone,language,recovery_hash) VALUES(?,?,?,?,?,?)").run(email, hashPassword(password), name, p, language === "ne" ? "ne" : "en", hashPassword(cleanCode(recoveryCode)));
-  return { ...newSession(Number(r.lastInsertRowid)), recoveryCode };
+  const recoveryCodes = newRecoveryCodes();
+  const r = db.prepare("INSERT INTO users(email,password_hash,display_name,phone,language,recovery_hash) VALUES(?,?,?,?,?,?)").run(email, hashPassword(password), name, p, language === "ne" ? "ne" : "en", hashCodes(recoveryCodes));
+  return { ...newSession(Number(r.lastInsertRowid)), recoveryCodes };
 }
 
 export function login({ email, password }) {
@@ -48,7 +50,9 @@ export function resetPassword({ email, recoveryCode, newPassword }) {
   if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 200) throw new HttpError(400, "Password must be at least 8 characters.", "weak_password");
   const user = db.prepare("SELECT * FROM users WHERE email=?").get(email);
   if (user?.recovery_locked_until && new Date(user.recovery_locked_until) > new Date()) throw new HttpError(429, "Too many attempts. Try later.", "recovery_locked");
-  const ok = checkPassword(cleanCode(recoveryCode), user?.recovery_hash || DUMMY) && !!user?.recovery_hash;
+  const given = cleanCode(recoveryCode), hashes = parseHashes(user?.recovery_hash);
+  let ok = false;                                    // always check 5 hashes so timing doesn't reveal the email
+  for (let i = 0; i < 5; i++) if (given.length === 5 && checkPassword(given, hashes[i] || DUMMY) && hashes[i]) ok = true;
   if (!ok) {   // same answer whether or not the email exists
     if (user) {
       const failed = user.recovery_failed + 1;
@@ -57,11 +61,11 @@ export function resetPassword({ email, recoveryCode, newPassword }) {
     }
     throw new HttpError(400, "Email or recovery code is wrong.", "recovery_failed");
   }
-  const code = newRecoveryCode();          // the used code is replaced
+  const codes = newRecoveryCodes();         // a fresh set replaces the old one
   db.prepare("UPDATE users SET password_hash=?, recovery_hash=?, recovery_failed=0, recovery_locked_until=NULL WHERE id=?")
-    .run(hashPassword(newPassword), hashPassword(cleanCode(code)), user.id);
+    .run(hashPassword(newPassword), hashCodes(codes), user.id);
   db.prepare("DELETE FROM sessions WHERE user_id=?").run(user.id);   // log out every old session
-  return { ...newSession(user.id), recoveryCode: code };
+  return { ...newSession(user.id), recoveryCodes: codes };
 }
 
 function newSession(userId) {

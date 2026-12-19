@@ -62,8 +62,8 @@ async function api(req, res, path) {
   }
   if (req.method !== "POST") throw new auth.HttpError(404, "Not found", "not_found");
   const b = await body(req);
-  if (path === "/api/signup") { const { token, recoveryCode } = auth.signup(b); setCookie(res, token, 604800); return json(res, 200, { ok: true, recoveryCode }); }
-  if (path === "/api/forgot") { const { token, recoveryCode } = auth.resetPassword(b); setCookie(res, token, 604800); return json(res, 200, { ok: true, recoveryCode }); }
+  if (path === "/api/signup") { const { token, recoveryCodes } = auth.signup(b); setCookie(res, token, 604800); return json(res, 200, { ok: true, recoveryCodes }); }
+  if (path === "/api/forgot") { const { token, recoveryCodes } = auth.resetPassword(b); setCookie(res, token, 604800); return json(res, 200, { ok: true, recoveryCodes }); }
   if (path === "/api/login") { const { token } = auth.login(b); setCookie(res, token, 604800); return json(res, 200, { ok: true }); }
   if (path === "/api/logout") { auth.logout(cookieToken(req)); setCookie(res, "", 0); return json(res, 200, { ok: true }); }
   throw new auth.HttpError(404, "Not found", "not_found");

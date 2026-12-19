@@ -48,19 +48,19 @@ $("signup-form").onsubmit = (e) => { e.preventDefault(); busy(e.target, async ()
   if ($("signup-password").value.length < 8) return (err.textContent = errText("weak_password"));
   const r = await post("/api/signup", { name: $("signup-name").value, email, phone: $("signup-phone").value,
     password: $("signup-password").value, language: getLang() });
-  if (r.ok) return showRecovery(r.recoveryCode, true);
+  if (r.ok) return showRecovery(r.recoveryCodes, true);
   fail($("signup-error"), r);
 }); };
 
 // The code is shown once; the user must confirm before continuing.
 let afterRecovery = "/home.html";
-function showRecovery(code, isSignup = false) {
+function showRecovery(codes, isSignup = false) {
   afterRecovery = isSignup ? "photo" : "/home.html";
-  $("recovery-code").textContent = code;
+  $("recovery-code").innerHTML = ""; codes.forEach((c) => { const d = document.createElement("div"); d.textContent = c; $("recovery-code").appendChild(d); });
   $("copy-code").textContent = t("copy");
   show("recovery");
 }
-$("copy-code").onclick = () => navigator.clipboard?.writeText($("recovery-code").textContent).then(() => ($("copy-code").textContent = t("copied")));
+$("copy-code").onclick = () => navigator.clipboard?.writeText([...$("recovery-code").children].map((d) => d.textContent).join("\n")).then(() => ($("copy-code").textContent = t("copied")));
 $("saved-btn").onclick = () => (afterRecovery === "photo" ? show("photo") : (location.href = "/home.html"));
 
 // ---- optional profile photo: shrink to a 512px square JPEG in the browser, then upload
@@ -98,6 +98,6 @@ $("forgot-form").onsubmit = (e) => { e.preventDefault(); busy(e.target, async ()
   if (!$("forgot-code").value.trim()) return (err.textContent = errText("need_recovery"));
   if ($("forgot-password").value.length < 8) return (err.textContent = errText("weak_password"));
   const r = await post("/api/forgot", { email, recoveryCode: $("forgot-code").value, newPassword: $("forgot-password").value });
-  if (r.ok) return showRecovery(r.recoveryCode);
+  if (r.ok) return showRecovery(r.recoveryCodes);
   fail(err, r);
 }); };

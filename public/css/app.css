@@ -5,6 +5,9 @@ body[data-mode="apply"] { --m: #4f46e5; --mdark: #4338ca; --tint: #ececfd; }
 
 .header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 12px; background: #fff;
   border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
+.app-brand { justify-self: start; display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--primary);
+  font: 800 20px/1 "Poppins", "Montserrat", "Segoe UI", system-ui, sans-serif; letter-spacing: .3px; white-space: nowrap; }
+.app-brand .logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #e6f5f3; font-size: 17px; }
 .account { justify-self: end; display: flex; align-items: center; gap: 10px; }
 
 /* Two-mode switch: the selected one is darker with a soft shadow */
@@ -69,24 +72,41 @@ body[data-mode="apply"] { --m: #4f46e5; --mdark: #4338ca; --tint: #ececfd; }
 .jobs { position: sticky; top: 0; border-left: 1px solid var(--line); padding-left: 24px; min-height: 200px; }
 .no-job { color: var(--muted); font-size: 14px; padding: 8px 0; }
 .job-list { margin: 0; padding-left: 22px; }
-.job-list li { padding: 10px 12px; margin: 0 0 6px -12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: default;
+.job-list li { padding: 10px 12px; margin: 0 0 6px -12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; outline: none;
   transition: background .15s, box-shadow .15s; }
-.job-list li:hover { background: #e9ebef; box-shadow: 0 2px 8px rgba(31, 41, 55, .18); }
+.job-list li:hover, .job-list li:focus-visible { background: #e9ebef; box-shadow: 0 2px 8px rgba(31, 41, 55, .18); }
 .job-list small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 18px;
   border-radius: 999px; font-size: 13px; z-index: 30; opacity: 0; pointer-events: none; transition: opacity .25s; }
 .toast.show { opacity: 1; }
 
+/* ---------- Job description pop-up ---------- */
+.overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px;
+  background: rgba(17, 24, 39, .35); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  opacity: 0; visibility: hidden; transition: opacity .28s ease, visibility .28s; }
+.overlay.show { opacity: 1; visibility: visible; }
+.job-modal { width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; background: #eceff3; border-radius: 22px; padding: 24px 24px 20px;
+  box-shadow: 0 20px 50px rgba(17, 24, 39, .3); outline: none; transform: translateY(14px) scale(.94); opacity: .6;
+  transition: transform .32s cubic-bezier(.2, .8, .2, 1), opacity .28s ease; }
+.overlay.show .job-modal { transform: none; opacity: 1; }
+.job-modal h3 { font-size: 18px; margin-bottom: 4px; word-break: break-word; }
+.jm-meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+.jm-desc { font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin-bottom: 8px; }
+.job-modal dt { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-top: 14px; }
+.job-modal dd { margin: 3px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+@media (prefers-reduced-motion: reduce) { .overlay, .job-modal, .dsheet { transition: none !important; } }
+
 @media (max-width: 760px) {
   .dbody { grid-template-columns: 1fr; gap: 20px; }
   .jobs { position: static; border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 16px; }
   .row { grid-template-columns: 1fr; gap: 6px; margin-bottom: 16px; }
   .row > label { padding-top: 0; }
-  .header { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; }
-  .header > span { display: none; }
-  .modes { flex: 1; max-width: 300px; }
-  .mode-btn { flex: 1; padding: 10px 6px; font-size: 10px; letter-spacing: 0; }
+  .header { grid-template-columns: 1fr auto; grid-template-areas: "brand account" "modes modes"; row-gap: 8px; padding: 8px 10px; }
+  .app-brand { grid-area: brand; font-size: 17px; }
+  .account { grid-area: account; }
+  .modes { grid-area: modes; width: 100%; }
+  .mode-btn { flex: 1; padding: 10px 6px; font-size: 10.5px; letter-spacing: 0; }
   .dsheet { height: 84%; }
   .dhead, .dbody { padding-left: 14px; padding-right: 14px; }
 }

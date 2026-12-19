@@ -18,7 +18,7 @@
   <div class="app">
     <!-- A. Top navigation: two modes in the middle, account at the right -->
     <header class="header">
-      <span></span>
+      <a class="app-brand" href="/home.html" aria-label="Sathi Sewa"><span class="logo" aria-hidden="true">🤝</span>Sathi Sewa</a>
       <nav class="modes" role="tablist">
         <button class="mode-btn" role="tab" id="tab-help" aria-selected="true" aria-controls="mode-help" data-mode="help" data-i18n="modeHelp"></button>
         <button class="mode-btn" role="tab" id="tab-apply" aria-selected="false" aria-controls="mode-apply" data-mode="apply" data-i18n="modeApply"></button>
@@ -125,6 +125,20 @@
       <dt data-i18n="lblLang"></dt><dd id="pp-lang"></dd>
     </dl>
   </section>
+  <!-- Job description pop-up: opens when a posted job is clicked -->
+  <div class="overlay" id="job-overlay" inert aria-hidden="true">
+    <div class="job-modal" id="job-modal" role="dialog" aria-modal="true" aria-labelledby="jm-title" tabindex="-1">
+      <h3 id="jm-title"></h3>
+      <p class="jm-meta" id="jm-meta"></p>
+      <p class="jm-desc" id="jm-desc"></p>
+      <dl>
+        <dt data-i18n="lblLocation"></dt><dd id="jm-loc"></dd>
+        <dt data-i18n="lblTime"></dt><dd id="jm-time"></dd>
+        <dt data-i18n="fNotes"></dt><dd id="jm-notes"></dd>
+      </dl>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status"></div>
   <script type="module" src="js/home.js"></script>
   <script type="module" src="js/jobs.js"></script>

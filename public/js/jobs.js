@@ -1,6 +1,6 @@
 // "Looking for help": pull-up sheet, task form and the Currently Posted Jobs list.
 // Jobs are kept in this page only (nothing but account data is stored in the database).
-import { t } from "./i18n.js";
+import { t, getLang } from "./i18n.js";
 const $ = (id) => document.getElementById(id);
 
 /* ---------------- Pull-up sheet (drag, swipe, click or keyboard) ---------------- */
@@ -100,13 +100,47 @@ function renderJobs() {
   const ol = document.createElement("ol"); ol.className = "job-list";
   jobs.forEach((j) => {
     const li = document.createElement("li");
+    li.tabIndex = 0; li.setAttribute("role", "button");
     li.textContent = j.title;
     const small = document.createElement("small");
-    small.textContent = `NPR ${j.pay} · ${t(PAY_KEY[j.payType])} · ${t("cat_" + j.cat)}`;
+    small.textContent = metaOf(j);
     li.append(small); ol.append(li);
+    li.addEventListener("click", () => openJob(j, li));
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openJob(j, li); } });
   });
   box.append(ol);
 }
+
+/* ---------------- Job description pop-up ---------------- */
+const metaOf = (j) => `NPR ${j.pay} · ${t(PAY_KEY[j.payType])} · ${t("cat_" + j.cat)}`;
+function durationText(min) {
+  const [n, key] = min % 1440 === 0 ? [min / 1440, "uDay"] : min % 60 === 0 ? [min / 60, "uHour"] : [min, "uMin"];
+  const unit = n === 1 && getLang() !== "ne" ? t(key).replace(/s$/, "") : t(key);   // "1 hour", not "1 hours"
+  return `${n} ${unit}`;
+}
+const overlay = $("job-overlay"), modal = $("job-modal");
+let lastFocus = null;
+function openJob(j, from) {
+  lastFocus = from;
+  $("jm-title").textContent = j.title;
+  $("jm-meta").textContent = metaOf(j);
+  $("jm-desc").textContent = j.desc;
+  $("jm-loc").textContent = j.dest;
+  $("jm-time").textContent = durationText(j.minutes);
+  $("jm-notes").textContent = j.notes || t("noNotes");
+  overlay.inert = false; overlay.setAttribute("aria-hidden", "false");
+  overlay.classList.add("show");
+  modal.scrollTop = 0; modal.focus({ preventScroll: true });
+}
+function closeJob() {
+  if (!overlay.classList.contains("show")) return;
+  overlay.classList.remove("show");
+  overlay.inert = true; overlay.setAttribute("aria-hidden", "true");
+  lastFocus?.focus?.({ preventScroll: true });
+}
+// Clicking anywhere outside the description box closes it; clicks inside do not.
+overlay.addEventListener("click", (e) => { if (!modal.contains(e.target)) closeJob(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeJob(); });
 
 let toastTimer;
 function toast(msg) {
@@ -117,7 +151,8 @@ function toast(msg) {
 $("job-form").addEventListener("submit", (e) => {
   e.preventDefault();
   if (!validate()) return;
-  jobs.push({ title: val("f-title"), pay: Number(val("f-pay")), payType: $("f-paytype").value, cat: cat.value });
+  jobs.push({ title: val("f-title"), desc: val("f-desc"), pay: Number(val("f-pay")), payType: $("f-paytype").value, cat: cat.value,
+    dest: val("f-dest"), notes: val("f-notes"), minutes: Math.round(Number(val("f-dur")) * Number($("f-dur-unit").value)) });
   renderJobs(); reset(); toast(t("published"));
 });
 $("job-cancel").addEventListener("click", () => { reset(); setOpen(false); });

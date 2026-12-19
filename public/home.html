@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Home</title>
+  <title>Sathi Sewa</title>
   <link rel="stylesheet" href="css/theme.css">
   <style>
     body { background: #fff; }
@@ -17,18 +17,20 @@
   <main id="app"></main>
   <div class="topbar">
     <button id="logout" data-i18n="logout"></button>
-    <div class="avatar-bubble" id="me-avatar" hidden></div>
+    <button class="avatar-bubble" id="me-avatar" aria-label="My details" aria-expanded="false"></button>
   </div>
-  <script type="module">
-    import { applyLang } from "./js/i18n.js";
-    applyLang();
-    // Only logged-in users may see this page.
-    fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ user }) => {
-      document.body.hidden = false;
-      if (user.avatar_url) { const a = document.getElementById("me-avatar"); a.style.backgroundImage = `url(${user.avatar_url})`; a.hidden = false; }
-    }).catch(() => (location.href = "/"));
-    document.getElementById("logout").onclick = () =>
-      fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(() => (location.href = "/"));
-  </script>
+
+  <!-- Opens when the profile picture is clicked -->
+  <section class="profile-panel hidden" id="profile-panel" role="dialog" aria-labelledby="pp-title">
+    <h2 id="pp-title" data-i18n="myDetails"></h2>
+    <div class="avatar-preview" id="pp-photo"></div>
+    <dl>
+      <dt data-i18n="lblName"></dt><dd id="pp-name"></dd>
+      <dt data-i18n="lblEmail"></dt><dd id="pp-email"></dd>
+      <dt data-i18n="lblPhone"></dt><dd id="pp-phone"></dd>
+      <dt data-i18n="lblLang"></dt><dd id="pp-lang"></dd>
+    </dl>
+  </section>
+  <script type="module" src="js/home.js"></script>
 </body>
 </html>

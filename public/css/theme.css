@@ -50,3 +50,14 @@ input:focus { box-shadow: 0 3px 10px rgba(20, 184, 166, .55); }
   box-shadow: 0 3px 10px rgba(0,0,0,.15); display: flex; align-items: center; justify-content: center; font-size: 44px; color: #b8c0d8; }
 .avatar-preview:empty::before { content: "👤"; }
 .avatar-bubble { width: 36px; height: 36px; flex: none; border-radius: 50%; background: #eef1f8 center/cover no-repeat; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.brand { text-align: center; font: 800 32px/1.1 "Poppins", "Montserrat", "Segoe UI", system-ui, sans-serif; letter-spacing: .5px;
+  margin: 0 0 20px; background: linear-gradient(90deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.avatar-bubble { cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff;
+  background-color: var(--c2); border: 0; padding: 0; font-size: 15px; }
+.profile-panel { position: fixed; top: 52px; right: 12px; width: 280px; max-width: calc(100vw - 24px); background: #fff; border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 20px; z-index: 10; }
+.profile-panel h2 { font-size: 15px; text-align: center; margin-bottom: 12px; }
+.profile-panel .avatar-preview { width: 84px; height: 84px; font-size: 32px; margin-bottom: 14px; }
+.profile-panel dl { font-size: 13px; }
+.profile-panel dt { color: var(--muted); font-size: 11px; margin-top: 10px; text-transform: uppercase; letter-spacing: .5px; }
+.profile-panel dd { margin: 2px 0 0; word-break: break-all; }

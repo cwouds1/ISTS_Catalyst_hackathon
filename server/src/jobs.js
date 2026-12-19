@@ -51,7 +51,8 @@ export function getState(user) {
     WHERE a.worker_id=? AND a.status IN ('APPLIED','ACCEPTED','NOT_SELECTED') AND t.status NOT IN ('DELETED','CANCELLED','COMPLETED') ORDER BY a.id`).all(user.id).map((a) => {
     const t = db.prepare(`${JOB} WHERE t.id=?`).get(a.tid);
     const creator = db.prepare("SELECT * FROM users WHERE id=?").get(t.creator_id);
-    return { ...toJob(t), myStatus: a.my_status, partner: a.my_status === "ACCEPTED" ? person(creator, t.creator_lat, t.creator_lng) : null };
+    // once I am accepted, the poster's real spot (where the job is) is shared so I can find the way there
+    return { ...toJob(t), myStatus: a.my_status, partner: a.my_status === "ACCEPTED" ? person(creator, t.exact_lat ?? t.creator_lat, t.exact_lng ?? t.creator_lng) : null };
   });
   const notifications = db.prepare("SELECT id, type, task_id, data, created_at FROM notifications WHERE user_id=? AND is_read=0 ORDER BY id DESC LIMIT 20")
     .all(user.id).map((n) => ({ id: n.id, type: n.type, jobId: n.task_id, createdAt: n.created_at, ...JSON.parse(n.data || "{}") }));
@@ -64,7 +65,10 @@ export function getState(user) {
   // This person's own overall rating (average of every rating received) and number of jobs done, for the account panel.
   const me = db.prepare("SELECT rating_sum, rating_count, completed_count FROM users WHERE id=?").get(user.id);
   const profile = { rating: me.rating_count ? Math.round((me.rating_sum / me.rating_count) * 10) / 10 : null, ratingCount: me.rating_count, completed: me.completed_count };
-  return { mine, open, applied, notifications, toRate, profile, people: presence.others(user.id) };
+  // live position of the helper I accepted (only me, the poster, and only while the job is assigned)
+  const live = db.prepare("SELECT t.id, t.assigned_worker_id AS wid, u.display_name AS name FROM tasks t JOIN users u ON u.id=t.assigned_worker_id WHERE t.creator_id=? AND t.status='ASSIGNED'")
+    .all(user.id).map((r) => ({ r, l: presence.liveOf(r.wid) })).filter((x) => x.l).map(({ r, l }) => ({ jobId: r.id, userId: r.wid, name: r.name, lat: l.lat, lng: l.lng }));
+  return { mine, open, applied, notifications, toRate, profile, people: presence.others(user.id), live };
 }
 
 const notify = (userId, type, taskId, data) =>

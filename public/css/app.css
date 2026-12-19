@@ -302,3 +302,20 @@ body.profile-open .notif-area { display: none; }
 .other-pin.job span { border-radius: 5px; }
 .map-pop { font-size: 12px; line-height: 1.4; max-width: 190px; word-break: break-word; }
 .map-pop b { font-size: 13px; }
+
+/* ---------- After a job is accepted: route panel, home pin, live helper ---------- */
+.route-panel { position: absolute; left: 12px; right: 12px; bottom: calc(var(--peek, 0px) + 100px); z-index: 2; max-width: 460px; background: #fff; border-radius: 14px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, .28); font-size: 12px; color: var(--ink); }
+.route-panel[hidden] { display: none; }
+.rp-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.rp-row + .rp-row { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.rp-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rp-txt b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; margin: 0; }
+.rp-txt span { color: var(--muted); font-size: 12px; display: block; }
+.rp-show { flex: none; border: 0; background: var(--m); color: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; font-size: 12px; cursor: pointer; }
+.rp-modes { display: flex; gap: 6px; margin-top: 8px; }
+.rp-modes button { flex: 1; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 4px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.rp-modes button[aria-pressed="true"] { background: var(--m); border-color: var(--m); color: #fff; }
+.home-pin span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 3px solid #2563eb; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); font-size: 17px; box-sizing: border-box; }
+.live-pin span { display: block; width: 24px; height: 24px; border-radius: 50%; background: var(--pin); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--pin), 0 2px 8px rgba(0, 0, 0, .45); box-sizing: border-box; animation: livepulse 1.6s ease-out infinite; }
+@keyframes livepulse { 0% { box-shadow: 0 0 0 2px var(--pin), 0 0 0 2px rgba(220, 38, 38, .5); } 100% { box-shadow: 0 0 0 2px var(--pin), 0 0 0 16px rgba(220, 38, 38, 0); } }
+@media (prefers-reduced-motion: reduce) { .live-pin span { animation: none; } }

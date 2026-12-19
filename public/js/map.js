@@ -45,7 +45,10 @@ function makeView({ modeId, color, id }) {
   const note = document.createElement("div"); note.className = "map-note"; note.hidden = true; area.append(note);
 
   const others = L.layerGroup().addTo(map);     // other people / jobs (approximate spots only)
-  const v = { mode, area, box, map, dot, ring, range, val, name, note, color, others, kind: modeId === "mode-help" ? "help" : "apply", r: START_R, follow: true };
+  const routeLayer = L.layerGroup().addTo(map); // accepted job: way to the poster / live helper
+  const panel = document.createElement("div"); panel.className = "route-panel"; panel.hidden = true; area.append(panel);
+  L.DomEvent.disableClickPropagation(panel);
+  const v = { mode, area, box, map, dot, ring, range, val, name, note, color, others, routeLayer, panel, kind: modeId === "mode-help" ? "help" : "apply", r: START_R, follow: true };
   range.addEventListener("input", () => { v.r = Number(range.value); v.follow = true; draw(v, false); });
   map.on("dragstart", () => { v.follow = false; });     // the person is looking around: stop re-centring on them
   // the map is created while its tab may be hidden; whenever the box changes size (tab shown, phone rotated, sheet resized) fix and refit
@@ -84,12 +87,14 @@ function pin(v, c, color, cls, lines) {
 }
 function drawOthers(v) {
   v.others.clearLayers();
+  drawAccepted(v);
   if (!pos) return;
   const me = L.latLng(pos.lat, pos.lng), near = (l) => l && me.distanceTo([l.lat, l.lng]) <= v.r;     // only what is inside the chosen radius
   const approxNote = t("mapApprox");
   if (v.kind === "help") {
-    const color = MODE_COLOR.apply, seen = new Set();
+    const color = MODE_COLOR.apply, seen = new Set(state.live.map((l) => l.userId));   // a helper I can follow live is not also drawn as a vague dot
     state.mine.forEach((j) => j.applicants.forEach((a) => {
+      if (seen.has(a.userId)) return;
       seen.add(a.userId);
       if (near(a.loc)) pin(v, [a.loc.lat, a.loc.lng], color, "person", [[a.name, true], [`${t("mapApplied")}: ${j.title}`], [approxNote]]);
     }));
@@ -105,12 +110,100 @@ function drawOthers(v) {
   }
 }
 
+// ---- after a job is accepted ----
+// Helper ("Apply to Help" map): the way to the poster's place, with distance and time.
+// Poster ("Looking for Help" map): the accepted helper's LIVE position (shared only between these two, only while the job is active).
+const PROFILES = { foot: "routed-foot", bike: "routed-bike", car: "routed-car" };   // free OpenStreetMap routing servers
+let profile = localStorage.getItem("route_profile");
+if (!PROFILES[profile]) profile = "car";
+const routes = new Map();                       // jobId -> { key, ok, coords, dist, dur, fitted, at, busy }
+const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} ${t("mapM")}` : `${(m / 1000).toFixed(1)} ${t("mapKm")}`);
+const fmtMin = (s) => (s < 90 ? `1 ${t("routeMin")}` : s < 3600 ? `${Math.round(s / 60)} ${t("routeMin")}` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} ${t("routeMin")}`);
+
+async function fetchRoute(from, to) {
+  const u = `https://routing.openstreetmap.de/${PROFILES[profile]}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+  const r = await fetch(u); if (!r.ok) throw new Error("route");
+  const j = await r.json(); if (j.code !== "Ok" || !j.routes?.[0]) throw new Error("route");
+  const rt = j.routes[0];
+  return { coords: rt.geometry.coordinates.map(([x, y]) => [y, x]), dist: rt.distance, dur: rt.duration };
+}
+function ensureRoute(v, j) {
+  if (!pos) return;
+  const key = [profile, Math.round(pos.lat / 0.0015), Math.round(pos.lng / 0.0015), j.partner.lat, j.partner.lng].join("|");   // new route when I have moved ~150 m
+  let r = routes.get(j.id); if (!r) routes.set(j.id, (r = { fitted: false }));
+  if (r.key === key || r.busy || Date.now() - (r.at || 0) < 15_000) return;
+  r.busy = true; r.at = Date.now();
+  fetchRoute(pos, j.partner).then((d) => Object.assign(r, d, { ok: true }), () => { r.ok = false; })
+    .finally(() => { r.busy = false; r.key = key; drawOthers(v); });
+}
+function fitTo(v, points) { if (!v.box.clientWidth) return; v.follow = false; v.map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [44, 44], paddingBottomRight: [44, 150], animate: false }); }   // bottom padding keeps the route clear of the panel and slider
+const homeIcon = L.divIcon({ className: "home-pin", html: "<span>🏠</span>", iconSize: [34, 34], iconAnchor: [17, 17] });
+const liveIcon = (color) => L.divIcon({ className: "live-pin", html: `<span style="--pin:${color}"></span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+
+function setPanel(v, rows, withModes) {
+  const p = v.panel, sig = JSON.stringify([rows.map((r) => [r.title, r.sub]), withModes, profile]);
+  p.hidden = !rows.length;
+  if (p._sig === sig) return;                   // unchanged: leave the buttons alone (a rebuild mid-click would swallow it)
+  p._sig = sig; p.textContent = "";
+  rows.forEach((r) => {
+    const row = document.createElement("div"); row.className = "rp-row";
+    const txt = document.createElement("div"); txt.className = "rp-txt";
+    const b = document.createElement("b"); b.textContent = r.title; const s = document.createElement("span"); s.textContent = r.sub; txt.append(b, s);
+    const go = document.createElement("button"); go.type = "button"; go.className = "rp-show"; go.textContent = t("routeShow"); go.onclick = r.show;
+    row.append(txt, go); p.append(row);
+  });
+  if (withModes && rows.length) {
+    const g = document.createElement("div"); g.className = "rp-modes"; g.setAttribute("role", "group");
+    [["foot", "routeWalk"], ["bike", "routeBike"], ["car", "routeDrive"]].forEach(([k, label]) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = t(label); b.setAttribute("aria-pressed", String(k === profile));
+      b.onclick = () => { profile = k; localStorage.setItem("route_profile", k); routes.forEach((r) => { r.key = null; r.at = 0; }); drawOthers(v); };
+      g.append(b);
+    });
+    p.append(g);
+  }
+}
+function drawAccepted(v) {
+  v.routeLayer.clearLayers();
+  const rows = [];
+  if (v.kind === "apply") {
+    state.applied.filter((j) => j.myStatus === "ACCEPTED" && j.status === "ASSIGNED" && j.partner && j.partner.lat != null).forEach((j) => {
+      const dest = [j.partner.lat, j.partner.lng];
+      const m = L.marker(dest, { icon: homeIcon, keyboard: false, zIndexOffset: 500 });
+      const pop = document.createElement("div"); pop.className = "map-pop";
+      const b = document.createElement("b"); b.textContent = j.title; const s = document.createElement("span"); s.textContent = j.partner.name; pop.append(b, document.createElement("br"), s);
+      m.bindPopup(pop); v.routeLayer.addLayer(m);
+      ensureRoute(v, j);
+      const r = routes.get(j.id) || {};
+      if (pos && r.ok) v.routeLayer.addLayer(L.polyline(r.coords, { color: MODE_COLOR.help, weight: 6, opacity: .85, lineCap: "round", interactive: false }));
+      else if (pos) v.routeLayer.addLayer(L.polyline([[pos.lat, pos.lng], dest], { color: MODE_COLOR.help, weight: 4, opacity: .8, dashArray: "8 8", interactive: false }));
+      const straight = pos ? L.latLng(pos.lat, pos.lng).distanceTo(dest) : null;
+      const pts = () => (r.ok ? [...r.coords, ...(pos ? [[pos.lat, pos.lng]] : [])] : [dest, ...(pos ? [[pos.lat, pos.lng]] : [])]);
+      if (pos && r.key && !r.fitted && v.box.clientWidth) { r.fitted = true; fitTo(v, pts()); }   // first time the way is known and the map is on screen: show all of it
+      rows.push({ title: `${t("routeTo")}: ${j.partner.name} — ${j.title}`,
+        sub: r.ok ? `${fmtDist(r.dist)} · ${fmtMin(r.dur)}` : pos ? (r.key ? `${fmtDist(straight)} · ${t("routeFail")}` : t("mapLocating")) : t("mapLocating"),
+        show: () => fitTo(v, pts()) });
+    });
+  } else {
+    state.live.forEach((l) => {
+      const m = L.marker([l.lat, l.lng], { icon: liveIcon(MODE_COLOR.apply), keyboard: false, zIndexOffset: 900 });
+      const pop = document.createElement("div"); pop.className = "map-pop";
+      const b = document.createElement("b"); b.textContent = l.name; const s = document.createElement("span"); s.textContent = t("routeOnWay"); pop.append(b, document.createElement("br"), s);
+      m.bindPopup(pop); v.routeLayer.addLayer(m);
+      const d = pos ? L.latLng(pos.lat, pos.lng).distanceTo([l.lat, l.lng]) : null;
+      rows.push({ title: `${l.name} ${t("routeOnWay")}`, sub: d === null ? "" : `${fmtDist(d)} ${t("routeAway")}`,
+        show: () => fitTo(v, [[l.lat, l.lng], ...(pos ? [[pos.lat, pos.lng]] : [])]) });
+    });
+  }
+  setPanel(v, rows, v.kind === "apply");
+}
+
 // ---- tell the server where I am (approximately shown to others) and in which mode ----
 let lastSent = 0, lastMode = "";
 function report(force) {
   if (!pos) return;
   const mode = document.body.dataset.mode, now = Date.now();
-  if (!force && now - lastSent < 20_000 && mode === lastMode) return;
+  const gap = state.applied.some((j) => j.myStatus === "ACCEPTED" && j.status === "ASSIGNED") ? 4_000 : 20_000;   // an accepted helper is followed live
+  if (!force && now - lastSent < gap && mode === lastMode) return;
   lastSent = now; lastMode = mode;
   fetch("/api/presence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, lat: pos.lat, lng: pos.lng }) }).catch(() => {});
 }
@@ -149,7 +242,7 @@ export function startMaps() {
   onLang(() => { views.forEach(labels); views.forEach(drawOthers); });
   onChange(() => views.forEach(drawOthers)); onPeople(() => views.forEach(drawOthers));
   new MutationObserver(() => report(true)).observe(document.body, { attributes: true, attributeFilter: ["data-mode"] });   // switching tab = switching what others see
-  setInterval(() => { if (!document.hidden) report(true); }, 25_000);     // heartbeat: stay visible
+  setInterval(() => { if (!document.hidden) report(false); }, 4_000);     // heartbeat: stay visible (report() decides how often to really send)
   setInterval(() => refresh(), 30_000);                                    // notice people who left
   window.addEventListener("pagehide", () => navigator.sendBeacon?.("/api/presence", new Blob([JSON.stringify({ mode: null })], { type: "application/json" })));
   begin();

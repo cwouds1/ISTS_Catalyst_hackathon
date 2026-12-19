@@ -1,7 +1,7 @@
 // Shared state, loaded from the server (the database is the source of truth) and kept live over Server-Sent Events.
 import { t, getLang } from "./i18n.js";
 
-export const state = { mine: [], open: [], applied: [], notifications: [], toRate: [], profile: { rating: null, ratingCount: 0, completed: 0 }, people: [] };
+export const state = { mine: [], open: [], applied: [], notifications: [], toRate: [], profile: { rating: null, ratingCount: 0, completed: 0 }, people: [], live: [] };
 const peopleSubs = new Set();      // people on the map change often; they have their own signal so the job lists are not redrawn for them
 export const onPeople = (fn) => peopleSubs.add(fn);
 const subs = new Set();
@@ -24,8 +24,8 @@ export async function refresh() {
     const r = await call("GET", "/api/state");
     if (r.status === 401 || r.code === "terms_required") return void (location.href = "/");
     if (r.ok) {
-      const ps = JSON.stringify(r.people || []);
-      if (ps !== lastPeople) { lastPeople = ps; state.people = r.people || []; peopleSubs.forEach((fn) => fn()); }
+      const ps = JSON.stringify([r.people || [], r.live || []]);
+      if (ps !== lastPeople) { lastPeople = ps; state.people = r.people || []; state.live = r.live || []; peopleSubs.forEach((fn) => fn()); }
       const sig = JSON.stringify([r.mine, r.open, r.applied, r.notifications, r.toRate, r.profile]);
       if (sig === lastSig) return;                       // nothing changed: don't redraw (a redraw in the middle of a click would swallow it)
       lastSig = sig;

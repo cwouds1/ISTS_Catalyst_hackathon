@@ -2,6 +2,8 @@
 
 **Team Triforge** · ISTS Catalyst Hackathon
 
+**Team Members** Sarthak Adhikari, Sankalpa Poudel, Pratyush Bhandari
+
 ![Sathi Sewa](docs/screenshots/12-route-to-the-poster-desktop.jpg)
 
 ## Problem

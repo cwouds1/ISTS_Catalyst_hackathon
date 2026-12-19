@@ -21,5 +21,14 @@ fetch("/api/me").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(({ u
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(false); });
 }).catch(() => (location.href = "/"));
 
+// Mode switch. The chosen mode is kept only in the page (nothing is stored).
+document.querySelectorAll(".mode-btn").forEach((b) => (b.onclick = () => {
+  const mode = b.dataset.mode;
+  document.body.dataset.mode = mode;
+  document.querySelectorAll(".mode-btn").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  $("mode-help").hidden = mode !== "help";
+  $("mode-apply").hidden = mode !== "apply";
+}));
+
 $("logout").onclick = () =>
   fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(() => (location.href = "/"));

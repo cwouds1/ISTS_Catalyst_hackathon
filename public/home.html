@@ -4,20 +4,59 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sathi Sewa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/app.css">
   <style>
-    body { background: #fff; }
-    .topbar { position: fixed; top: 8px; right: 12px; display: flex; align-items: center; gap: 10px; }
     #logout { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }
     #logout:hover { text-decoration: underline; }
+    .profile-panel { top: 56px; position: fixed; }
   </style>
 </head>
-<body hidden>
-  <!-- Blank workspace: new features go here. -->
-  <main id="app"></main>
-  <div class="topbar">
-    <button id="logout" data-i18n="logout"></button>
-    <button class="avatar-bubble" id="me-avatar" aria-label="My details" aria-expanded="false"></button>
+<body hidden data-mode="help">
+  <div class="app">
+    <!-- A. Top navigation: two modes in the middle, account at the right -->
+    <header class="header">
+      <span></span>
+      <nav class="modes" role="tablist">
+        <button class="mode-btn" role="tab" id="tab-help" aria-selected="true" aria-controls="mode-help" data-mode="help" data-i18n="modeHelp"></button>
+        <button class="mode-btn" role="tab" id="tab-apply" aria-selected="false" aria-controls="mode-apply" data-mode="apply" data-i18n="modeApply"></button>
+      </nav>
+      <div class="account">
+        <button id="logout" data-i18n="logout"></button>
+        <button class="avatar-bubble" id="me-avatar" aria-label="My details" aria-expanded="false"></button>
+      </div>
+    </header>
+
+    <!-- Mode 1: LOOKING FOR HELP (task creators) -->
+    <section class="mode" id="mode-help" role="tabpanel" aria-labelledby="tab-help">
+      <div class="map-area"><div class="big">🗺️</div><b data-i18n="mapSoon"></b><span data-i18n="mapSoonSub"></span></div>
+      <div class="sheet">
+        <div class="handle"></div>
+        <div class="mode-title" data-i18n="helpTitle"></div>
+        <div class="mode-sub" data-i18n="helpSub"></div>
+        <h3 data-i18n="myTasks"></h3>
+        <div class="empty" data-i18n="myTasksEmpty"></div>
+        <button class="action" disabled><span data-i18n="postTask"></span> · <span data-i18n="soon"></span></button>
+      </div>
+    </section>
+
+    <!-- Mode 2: APPLY TO HELP (workers) -->
+    <section class="mode" id="mode-apply" role="tabpanel" aria-labelledby="tab-apply" hidden>
+      <div class="map-area"><div class="big">📍</div><b data-i18n="mapSoon"></b><span data-i18n="mapSoonSub"></span></div>
+      <div class="sheet">
+        <div class="handle"></div>
+        <div class="mode-title" data-i18n="applyTitle"></div>
+        <div class="mode-sub" data-i18n="applySub"></div>
+        <div class="chips">
+          <span class="chip" data-i18n="fCategory"></span><span class="chip" data-i18n="fDistance"></span>
+          <span class="chip" data-i18n="fPay"></span><span class="chip" data-i18n="fTime"></span>
+        </div>
+        <h3 data-i18n="nearbyTasks"></h3>
+        <div class="empty" data-i18n="nearbyEmpty"></div>
+      </div>
+    </section>
   </div>
 
   <!-- Opens when the profile picture is clicked -->

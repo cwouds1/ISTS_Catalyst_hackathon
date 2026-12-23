@@ -1,4 +1,4 @@
-import { getLang, setLang, applyLang, t, errText } from "./i18n.js";
+import { getLang, setLang, applyLang, t, errText, onLang } from "./i18n.js";
 import { uploadPhoto } from "./photo.js";
 import { permsDone, markPermsDone, askAll, secureOk } from "./device.js";
 const $ = (id) => document.getElementById(id);
@@ -75,9 +75,26 @@ function dobError(v) {
   if (now.getMonth() < m - 1 || (now.getMonth() === m - 1 && now.getDate() < d)) age--;
   return age < 16 ? "under_age" : "";
 }
-const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-// Nepal mobile: 10 digits starting 97/98, optional +977 prefix. Server re-validates.
-const validPhone = (v) => /^9[78]\d{8}$/.test(v.replace(/[\s-]/g, "").replace(/^\+?977/, ""));
+const validEmail = (v) => /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v) && !v.includes("..") && v.length <= 254;
+// Country of the new account: each country has its own calling code and mobile format (the server holds the exact rules and re-validates).
+let countries = [];
+const countryNames = () => new Intl.DisplayNames([getLang() === "ne" ? "ne" : "en"], { type: "region" });
+function fillCountries() {
+  const sel = $("signup-country"), keep = sel.value || "np", dn = countryNames();
+  sel.textContent = "";
+  countries.map((c) => ({ ...c, name: (() => { try { return dn.of(c.cc.toUpperCase()); } catch { return c.cc.toUpperCase(); } })() }))
+    .sort((a, b) => (a.cc === "np" ? -1 : b.cc === "np" ? 1 : a.name.localeCompare(b.name)))
+    .forEach((c) => { const o = document.createElement("option"); o.value = c.cc; o.textContent = `${c.name} (${c.dial})`; sel.append(o); });
+  sel.value = countries.some((c) => c.cc === keep) ? keep : "np"; showDial();
+}
+const current = () => countries.find((c) => c.cc === $("signup-country").value);
+function showDial() { const c = current(); if (!c) return; $("signup-dial").textContent = c.dial; $("signup-phone").placeholder = c.example || ""; }
+fetch("/api/countries").then((r) => r.json()).then((j) => { countries = j.countries || []; fillCountries(); }).catch(() => {});
+$("signup-country").addEventListener("change", showDial);
+onLang(() => { if (countries.length) fillCountries(); });
+// Light check only (digits, sensible length); the server applies the real per-country rule.
+const validPhone = (v) => /^\d{6,14}$/.test(v.replace(/[\s().-]/g, "").replace(/^\+/, ""));
+const phoneError = () => { const c = current(); return c && c.example ? `${errText("invalid_phone")} (${c.dial} ${c.example})` : errText("invalid_phone"); };
 
 async function post(url, data) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
@@ -106,11 +123,13 @@ $("signup-form").onsubmit = (e) => { e.preventDefault(); busy(e.target, async ()
   if (!validEmail(email)) return (err.textContent = errText("invalid_email"));
   const dobErr = dobError($("signup-dob").value);
   if (dobErr) return (err.textContent = errText(dobErr));
-  if (!validPhone($("signup-phone").value)) return (err.textContent = errText("invalid_phone"));
+  if (!current()) return (err.textContent = errText("invalid_country"));
+  if (!validPhone($("signup-phone").value)) return (err.textContent = phoneError());
   if ($("signup-password").value.length < 8) return (err.textContent = errText("weak_password"));
-  const r = await post("/api/signup", { name: $("signup-name").value, email, phone: $("signup-phone").value, dateOfBirth: $("signup-dob").value,
+  const r = await post("/api/signup", { name: $("signup-name").value, email, phone: $("signup-phone").value, country: $("signup-country").value, dateOfBirth: $("signup-dob").value,
     password: $("signup-password").value, language: getLang() });
   if (r.ok) return showRecovery(r.recoveryCodes, true);
+  if (r.code === "invalid_phone") return (err.textContent = phoneError());
   fail($("signup-error"), r);
 }); };
 

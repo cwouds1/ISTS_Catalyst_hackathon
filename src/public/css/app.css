@@ -338,3 +338,10 @@ body.profile-open .notif-area { display: none; }
 .clear-btn:hover { background: #d8dce6; }
 .clear-btn:active { transform: scale(.96); }
 .clear-btn:focus-visible { outline: 3px solid var(--m); outline-offset: 2px; }
+
+/* ---------- who to show: nearby / country / worldwide ---------- */
+.radius-ctl select { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid #d5d9e0; border-radius: 8px; font: inherit; font-size: 12px; background: #fff; color: var(--ink); }
+.radius-ctl .scope-note { margin-top: 4px; color: var(--muted); font-weight: 600; }
+.radius-ctl .scope-note:empty { display: none; }
+.radius-ctl label[hidden], .radius-ctl input[hidden] { display: none; }
+.pc-sub { margin-top: 8px; font-size: 11.5px; font-weight: 800; color: #157347; border-top: 1px solid #c9e6d6; padding-top: 6px; }

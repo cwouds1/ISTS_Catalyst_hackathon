@@ -94,3 +94,8 @@ body { background: #fff; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--brand-bg);
   clip-path: polygon(0 100%, 100% 0, 100% 100%); }
 .card { box-shadow: 0 10px 34px rgba(31, 41, 55, .22); }
+
+select { width: 100%; border: 1px solid var(--line); border-radius: 999px; padding: 11px 16px; margin-bottom: 14px; font: inherit; background: #fff; color: var(--ink); }
+.phone-row { display: flex; gap: 8px; align-items: flex-start; }
+.phone-row .dial { flex: none; min-width: 64px; text-align: center; border: 1px solid var(--line); border-radius: 999px; padding: 11px 12px; background: #f3f5f8; color: var(--ink); font-weight: 600; }
+.phone-row input { flex: 1; min-width: 0; }

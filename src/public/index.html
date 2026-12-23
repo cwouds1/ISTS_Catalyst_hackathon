@@ -41,7 +41,10 @@
       <input type="email" id="signup-email" data-i18n-ph="email" autocomplete="email" required>
       <label class="field-label" for="signup-dob" data-i18n="dobLabel"></label>
       <input type="date" id="signup-dob" min="1900-01-01" autocomplete="bday" required>
-      <input type="tel" id="signup-phone" data-i18n-ph="phone" autocomplete="tel" inputmode="tel" required>
+      <label class="field-label" for="signup-country" data-i18n="countryLabel"></label>
+      <select id="signup-country" autocomplete="country" required></select>
+      <div class="phone-row"><span class="dial" id="signup-dial" aria-hidden="true">+977</span>
+        <input type="tel" id="signup-phone" data-i18n-ph="phone" autocomplete="tel-national" inputmode="tel" required></div>
       <input type="password" id="signup-password" data-i18n-ph="passwordNew" autocomplete="new-password" required>
       <p class="error" id="signup-error" role="alert"></p>
       <button type="submit" class="btn" data-i18n="signUpBtn"></button>

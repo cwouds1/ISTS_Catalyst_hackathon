@@ -3,7 +3,8 @@ import { t, errText, onLang } from "./i18n.js";
 import { initSheet } from "./sheet.js";
 import { state, onChange, createJob, deleteJob, acceptApplicant, metaOf, durationText, refresh } from "./store.js";
 import { getPosition } from "./device.js";
-import { lastPosition } from "./map.js";
+import { lastPosition, myCountry } from "./map.js";
+import { lookup } from "./place.js";
 import { toast, el, stars, partnerCard } from "./ui.js";
 import { askComplete } from "./rate.js";
 import { photoStrip, uploadJobPhotos } from "./gallery.js";
@@ -49,12 +50,13 @@ $("job-form").addEventListener("submit", async (e) => {
   if (!validate()) return;
   const photoFiles = [...$("f-photos").files];
   const here = lastPosition() ? { lat: lastPosition().lat, lng: lastPosition().lng } : await getPosition();   // the server only ever shows others an approximate spot
+  const cc = myCountry() || (here ? (await Promise.race([lookup(here.lat, here.lng), new Promise((r) => setTimeout(r, 2500))]))?.cc : null);   // the country the job is in, so it can be found by country
   const r = await createJob({
     title: val("f-title"), desc: val("f-desc"), cat: cat.value, payType: $("f-paytype").value, pay: Number(val("f-pay")),
     dest: val("f-dest"), notes: val("f-notes"), req: val("f-req"),
     minutes: Math.round(Number(val("f-dur")) * Number($("f-dur-unit").value)),
     closeHours: Number(val("f-close")) * Number($("f-close-unit").value),
-    ...(here || {}),
+    ...(here || {}), cc: cc || undefined,
   });
   if (r.ok) {
     reset(); toast(t("published"));

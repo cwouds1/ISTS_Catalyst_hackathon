@@ -18,6 +18,7 @@ const ageOf = (dob) => {
 };
 const rating = (u) => (u.rating_count ? Math.round((u.rating_sum / u.rating_count) * 10) / 10 : null);
 const coord = (v, lim) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= lim ? Math.round(v * 1e5) / 1e5 : null);
+const cc = (v) => (typeof v === "string" && /^[a-z]{2}$/i.test(v) ? v.toLowerCase() : null);
 const text = (v, min, max) => { const s = String(v ?? "").trim(); return s.length >= min && s.length <= max ? s : null; };
 const tx = (fn) => { db.exec("BEGIN IMMEDIATE"); try { const r = fn(); db.exec("COMMIT"); return r; } catch (e) { db.exec("ROLLBACK"); throw e; } };
 
@@ -26,12 +27,12 @@ const JOB = `SELECT t.*, c.slug AS cat, u.display_name AS creator_name FROM task
 const toJob = (t) => ({ id: t.id, title: t.title, desc: t.description, cat: t.cat, pay: t.pay_amount_npr, payType: t.pay_type,
   dest: t.destination_text, notes: t.notes || "", req: t.requirements || "", minutes: t.est_duration_min,
   closesAt: Date.parse(t.apply_deadline), status: t.status, creatorName: t.creator_name,
-  creatorId: t.creator_id, loc: t.public_lat != null && t.public_lng != null ? { lat: t.public_lat, lng: t.public_lng } : null,   // approximate spot only
+  creatorId: t.creator_id, cc: t.country_code || null, loc: t.public_lat != null && t.public_lng != null ? { lat: t.public_lat, lng: t.public_lng } : null,   // approximate spot only
   photos: db.prepare("SELECT id FROM task_photos WHERE task_id=? ORDER BY id").all(t.id).map((p) => `/api/jobs/photos/${p.id}`) });
 
 // Contact details are included ONLY for the two people of an accepted job, and phone only if its owner consented.
-const person = (u, lat, lng) => ({ name: u.display_name, age: ageOf(u.date_of_birth), phoneShared: !!u.share_phone,
-  phone: u.share_phone ? u.phone : null, lat: lat ?? null, lng: lng ?? null });
+const person = (u, lat, lng, you) => ({ name: u.display_name, age: ageOf(u.date_of_birth), phoneShared: !!u.share_phone,
+  phone: u.share_phone ? u.phone : null, lat: lat ?? null, lng: lng ?? null, you: you && you.lat != null && you.lng != null ? { lat: you.lat, lng: you.lng } : null });
 const stats = (u) => ({ userId: u.id, name: u.display_name, age: ageOf(u.date_of_birth), rating: rating(u), completed: u.completed_count });
 
 export function getState(user) {
@@ -40,19 +41,19 @@ export function getState(user) {
       JOIN users u ON u.id = a.worker_id WHERE a.task_id=? AND a.status IN ('APPLIED','ACCEPTED') ORDER BY a.id`).all(t.id);
     const applicants = apps.map((a) => ({ appId: a.app_id, status: a.app_status, appliedAt: a.applied_at, ...stats(a), loc: approx(a.applicant_lat, a.applicant_lng, "a" + a.id) }));
     const acc = apps.find((a) => a.app_status === "ACCEPTED");
-    return { ...toJob(t), applicants, partner: acc ? person(acc, acc.applicant_lat, acc.applicant_lng) : null };
+    return { ...toJob(t), applicants, partner: acc ? person(acc, presence.liveOf(acc.id)?.lat ?? acc.applicant_lat, presence.liveOf(acc.id)?.lng ?? acc.applicant_lng, { lat: t.exact_lat ?? t.creator_lat, lng: t.exact_lng ?? t.creator_lng }) : null };
   });
   const now = new Date().toISOString();
   const open = db.prepare(`${JOB} WHERE t.status='OPEN' AND t.creator_id<>? AND t.apply_deadline>? ORDER BY t.id`).all(user.id, now).map((t) => {
     const a = db.prepare("SELECT status FROM applications WHERE task_id=? AND worker_id=?").get(t.id, user.id);
     return { ...toJob(t), myStatus: a && a.status !== "WITHDRAWN" ? a.status : null };
   });
-  const applied = db.prepare(`SELECT a.id AS app_id, a.status AS my_status, t.id AS tid FROM applications a JOIN tasks t ON t.id = a.task_id
+  const applied = db.prepare(`SELECT a.id AS app_id, a.status AS my_status, a.applicant_lat AS my_lat, a.applicant_lng AS my_lng, t.id AS tid FROM applications a JOIN tasks t ON t.id = a.task_id
     WHERE a.worker_id=? AND a.status IN ('APPLIED','ACCEPTED','NOT_SELECTED') AND t.status NOT IN ('DELETED','CANCELLED','COMPLETED') ORDER BY a.id`).all(user.id).map((a) => {
     const t = db.prepare(`${JOB} WHERE t.id=?`).get(a.tid);
     const creator = db.prepare("SELECT * FROM users WHERE id=?").get(t.creator_id);
     // once I am accepted, the poster's real spot (where the job is) is shared so I can find the way there
-    return { ...toJob(t), myStatus: a.my_status, partner: a.my_status === "ACCEPTED" ? person(creator, t.exact_lat ?? t.creator_lat, t.exact_lng ?? t.creator_lng) : null };
+    return { ...toJob(t), myStatus: a.my_status, partner: a.my_status === "ACCEPTED" ? person(creator, t.exact_lat ?? t.creator_lat, t.exact_lng ?? t.creator_lng, { lat: a.my_lat, lng: a.my_lng }) : null };
   });
   const notifications = db.prepare("SELECT id, type, task_id, data, created_at FROM notifications WHERE user_id=? AND is_read=0 ORDER BY id DESC LIMIT 20")
     .all(user.id).map((n) => ({ id: n.id, type: n.type, jobId: n.task_id, createdAt: n.created_at, ...JSON.parse(n.data || "{}") }));
@@ -89,9 +90,9 @@ export function createJob(user, b) {
   if (!cat) throw bad();
   const here = coord(b.lat, 90) !== null && coord(b.lng, 180) !== null ? { lat: coord(b.lat, 90), lng: coord(b.lng, 180) } : null;
   const pub = here ? approx(here.lat, here.lng, "j" + user.id + ":" + Date.now()) : null;   // what other people see on their map
-  const r = db.prepare(`INSERT INTO tasks(creator_id,title,description,category_id,est_duration_min,apply_deadline,pay_amount_npr,pay_type,destination_text,requirements,notes,exact_lat,exact_lng,public_lat,public_lng)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(user.id, title, desc, cat.id, minutes, new Date(Date.now() + closeHours * 3600_000).toISOString(), pay, b.payType, dest, req || null, notes || null,
-    here?.lat ?? null, here?.lng ?? null, pub?.lat ?? null, pub?.lng ?? null);
+  const r = db.prepare(`INSERT INTO tasks(creator_id,title,description,category_id,est_duration_min,apply_deadline,pay_amount_npr,pay_type,destination_text,requirements,notes,exact_lat,exact_lng,public_lat,public_lng,country_code)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(user.id, title, desc, cat.id, minutes, new Date(Date.now() + closeHours * 3600_000).toISOString(), pay, b.payType, dest, req || null, notes || null,
+    here?.lat ?? null, here?.lng ?? null, pub?.lat ?? null, pub?.lng ?? null, cc(b.cc));
   notifyAll();
   return { id: Number(r.lastInsertRowid) };
 }

@@ -1,14 +1,18 @@
 // Live street map (Leaflet + OpenStreetMap) for both modes. The signed-in person is the dot in the middle:
 // blue in "Looking for Help", red in "Apply to Help". A radius slider (300 m – 3 km) at the bottom right
 // draws a circle around them and zooms the map so exactly that area is visible.
-import { t, onLang } from "./i18n.js";
+import { t, onLang, getLang } from "./i18n.js";
 import { secureOk } from "./device.js";
 import { state, onChange, onPeople, refresh } from "./store.js";
+import { lookup, countryList } from "./place.js";
 
 const L = window.L;                                   // Leaflet, loaded from /vendor/leaflet/leaflet.js
 const $ = (id) => document.getElementById(id);
 const DEFAULT_CENTER = [27.7172, 85.324];             // Kathmandu, shown only until the first GPS fix
-const MIN_R = 300, MAX_R = 3000, STEP = 100, START_R = 1000;
+const MIN_R = 300, STEP = 100, START_R = 1000;
+const maxR = () => (myCc === "np" ? 15000 : 5000);     // Nepal: 300 m to 15 km; everywhere else: 300 m to 5 km
+// Who is shown: "near" = inside the radius circle (the normal way, e.g. in Nepal), "country" = everyone in one chosen country, "world" = everyone.
+let scope = "near", pickedCc = null, myCc = null, myPlaceAt = null;
 const fmt = (m) => (m < 1000 ? `${m} ${t("mapM")}` : `${+(m / 1000).toFixed(1)} ${t("mapKm")}`);
 
 const MODE_COLOR = { help: "#2563eb", apply: "#dc2626" };   // blue = Looking for Help, red = Apply to Help
@@ -36,9 +40,11 @@ function makeView({ modeId, color, id }) {
   // radius control, bottom right
   const ctl = document.createElement("div"); ctl.className = "radius-ctl";
   ctl.innerHTML = `<label for="${id}-r"><span class="r-name"></span> <b class="r-val"></b></label>
-    <input type="range" id="${id}-r" min="${MIN_R}" max="${MAX_R}" step="${STEP}" value="${START_R}">`;
+    <input type="range" id="${id}-r" min="${MIN_R}" max="${maxR()}" step="${STEP}" value="${START_R}">
+    <select class="scope-sel"></select><select class="cty-sel" hidden></select><div class="scope-note"></div>`;
   area.append(ctl);
-  const range = ctl.querySelector("input"), val = ctl.querySelector(".r-val"), name = ctl.querySelector(".r-name");
+  const scopeSel = ctl.querySelector(".scope-sel"), ctySel = ctl.querySelector(".cty-sel"), scopeNote = ctl.querySelector(".scope-note");
+  const range = ctl.querySelector("input[type=range]"), val = ctl.querySelector(".r-val"), name = ctl.querySelector(".r-name");
   L.DomEvent.disableClickPropagation(ctl); L.DomEvent.disableScrollPropagation(ctl);
 
   // status chip (finding location / blocked)
@@ -48,7 +54,9 @@ function makeView({ modeId, color, id }) {
   const routeLayer = L.layerGroup().addTo(map); // accepted job: way to the poster / live helper
   const panel = document.createElement("div"); panel.className = "route-panel"; panel.hidden = true; area.append(panel);
   L.DomEvent.disableClickPropagation(panel);
-  const v = { mode, area, box, map, dot, ring, range, val, name, note, color, others, routeLayer, panel, kind: modeId === "mode-help" ? "help" : "apply", r: START_R, follow: true };
+  const v = { mode, area, box, map, dot, ring, scopeSel, ctySel, scopeNote, range, val, name, note, color, others, routeLayer, panel, kind: modeId === "mode-help" ? "help" : "apply", r: START_R, follow: true };
+  scopeSel.addEventListener("change", () => setScope(scopeSel.value, null));
+  ctySel.addEventListener("change", () => setScope("country", ctySel.value));
   range.addEventListener("input", () => { v.r = Number(range.value); v.follow = true; draw(v, false); });
   map.on("dragstart", () => { v.follow = false; });     // the person is looking around: stop re-centring on them
   // the map is created while its tab may be hidden; whenever the box changes size (tab shown, phone rotated, sheet resized) fix and refit
@@ -66,11 +74,13 @@ function draw(v, animate) {
   peek(v);
   v.map.invalidateSize(false);
   v.ring.setRadius(v.r); v.val.textContent = fmt(v.r); v.range.setAttribute("aria-valuetext", fmt(v.r));
-  if (!pos) return;
-  const c = [pos.lat, pos.lng];
+  if (!pos) return drawOthers(v);
+  const c = [pos.lat, pos.lng], near = scope === "near";
   v.dot.setLatLng(c); v.ring.setLatLng(c);
-  if (!v.map.hasLayer(v.dot)) { v.dot.addTo(v.map); v.ring.addTo(v.map); }
-  if (v.follow && v.box.clientWidth) v.map.fitBounds(v.ring.getBounds(), { animate, padding: [6, 6] });
+  if (!v.map.hasLayer(v.dot)) v.dot.addTo(v.map);
+  if (near && !v.map.hasLayer(v.ring)) v.ring.addTo(v.map);
+  if (!near && v.map.hasLayer(v.ring)) v.map.removeLayer(v.ring);      // a radius circle means nothing when the whole country / world is shown
+  if (near && v.follow && v.box.clientWidth) v.map.fitBounds(v.ring.getBounds(), { animate, padding: [6, 6] });
   drawOthers(v);
 }
 
@@ -88,26 +98,49 @@ function pin(v, c, color, cls, lines) {
 function drawOthers(v) {
   v.others.clearLayers();
   drawAccepted(v);
-  if (!pos) return;
-  const me = L.latLng(pos.lat, pos.lng), near = (l) => l && me.distanceTo([l.lat, l.lng]) <= v.r;     // only what is inside the chosen radius
+  const me = pos ? L.latLng(pos.lat, pos.lng) : null, pts = [];
+  // radius -> only what is inside the circle; country -> everyone in that country; worldwide -> everyone
+  const within = (l, cc) => !!l && (scope === "world" || (scope === "country" ? !!cc && cc === pickedCc : !!me && me.distanceTo([l.lat, l.lng]) <= v.r));
+  const near = (l, cc) => { const ok = within(l, cc); if (ok) pts.push([l.lat, l.lng]); return ok; };
+  const mineNear = (l) => { const ok = !!l && (scope !== "near" || (!!me && me.distanceTo([l.lat, l.lng]) <= v.r)); if (ok) pts.push([l.lat, l.lng]); return ok; };   // helpers who applied to MY job are always shown, wherever they are
   const approxNote = t("mapApprox");
   if (v.kind === "help") {
     const color = MODE_COLOR.apply, seen = new Set(state.live.map((l) => l.userId));   // a helper I can follow live is not also drawn as a vague dot
     state.mine.forEach((j) => j.applicants.forEach((a) => {
       if (seen.has(a.userId)) return;
       seen.add(a.userId);
-      if (near(a.loc)) pin(v, [a.loc.lat, a.loc.lng], color, "person", [[a.name, true], [`${t("mapApplied")}: ${j.title}`], [approxNote]]);
+      if (mineNear(a.loc)) pin(v, [a.loc.lat, a.loc.lng], color, "person", [[a.name, true], [`${t("mapApplied")}: ${j.title}`], [approxNote]]);
     }));
-    state.people.filter((p) => p.mode === "apply" && !seen.has(p.userId) && near(p)).forEach((p) => pin(v, [p.lat, p.lng], color, "person", [[t("mapSomeoneApply"), true], [approxNote]]));
+    state.people.filter((p) => p.mode === "apply" && !seen.has(p.userId) && near(p, p.cc)).forEach((p) => pin(v, [p.lat, p.lng], color, "person", [[t("mapSomeoneApply"), true], [approxNote]]));
   } else {
     const color = MODE_COLOR.help, creators = new Set(), jobs = new Map();
     [...state.open, ...state.applied].forEach((j) => jobs.set(j.id, j));
     jobs.forEach((j) => {
       creators.add(j.creatorId);
-      if (near(j.loc)) pin(v, [j.loc.lat, j.loc.lng], color, "job", [[j.title, true], [`NPR ${j.pay}`], [approxNote]]);
+      if (near(j.loc, j.cc)) pin(v, [j.loc.lat, j.loc.lng], color, "job", [[j.title, true], [`NPR ${j.pay}`], [approxNote]]);
     });
-    state.people.filter((p) => p.mode === "help" && !creators.has(p.userId) && near(p)).forEach((p) => pin(v, [p.lat, p.lng], color, "person", [[t("mapSomeoneHelp"), true], [approxNote]]));
+    state.people.filter((p) => p.mode === "help" && !creators.has(p.userId) && near(p, p.cc)).forEach((p) => pin(v, [p.lat, p.lng], color, "person", [[t("mapSomeoneHelp"), true], [approxNote]]));
   }
+  scopeInfo(v, pts);
+}
+// What the scope shows right now ("12 on the map in Nepal"), and for country / worldwide: zoom the map out to all of them.
+function scopeInfo(v, pts) {
+  const near = scope === "near", name = scope === "world" ? t("scopeWorld") : (countries.find((c) => c.cc === pickedCc) || {}).name || "";
+  v.scopeNote.textContent = near ? "" : `${pts.length} · ${name}`;
+  if (near) { v.fitSig = null; return; }
+  const sig = scope + pickedCc + pts.length;
+  if (!v.follow || sig === v.fitSig || !v.box.clientWidth) return;
+  v.fitSig = sig;
+  const all = pos && (scope === "world" || pickedCc === myCc) ? [...pts, [pos.lat, pos.lng]] : pts;
+  if (all.length) v.map.fitBounds(L.latLngBounds(all), { animate: false, padding: [40, 40], maxZoom: 12 });
+  else v.map.setView(pos ? [pos.lat, pos.lng] : DEFAULT_CENTER, 3, { animate: false });
+}
+// ---- who to show: nearby (radius), one country, or the whole world ----
+let countries = countryList("en");
+function setScope(next, cc) {
+  scope = next;
+  if (next === "country") pickedCc = cc || pickedCc || myCc || "np";
+  views.forEach((v) => { v.follow = true; v.fitSig = null; labels(v); draw(v, false); });
 }
 
 // ---- after a job is accepted ----
@@ -205,11 +238,20 @@ function report(force) {
   const gap = state.applied.some((j) => j.myStatus === "ACCEPTED" && j.status === "ASSIGNED") ? 4_000 : 20_000;   // an accepted helper is followed live
   if (!force && now - lastSent < gap && mode === lastMode) return;
   lastSent = now; lastMode = mode;
-  fetch("/api/presence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, lat: pos.lat, lng: pos.lng }) }).catch(() => {});
+  fetch("/api/presence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, lat: pos.lat, lng: pos.lng, cc: myCc }) }).catch(() => {});
 }
 function labels(v) {
   v.name.textContent = t("mapRadius"); v.val.textContent = fmt(v.r);
   v.range.setAttribute("aria-label", t("mapRadius"));
+  countries = countryList(getLang());
+  v.scopeSel.textContent = "";
+  [["near", t("scopeNear")], ["country", t("scopeCountry")], ["world", t("scopeWorld")]].forEach(([k, n]) => { const o = document.createElement("option"); o.value = k; o.textContent = n; v.scopeSel.append(o); });
+  v.scopeSel.value = scope; v.scopeSel.setAttribute("aria-label", t("scopeLabel"));
+  v.ctySel.textContent = "";
+  countries.forEach((c) => { const o = document.createElement("option"); o.value = c.cc; o.textContent = c.name; v.ctySel.append(o); });
+  v.ctySel.value = pickedCc || myCc || "np"; v.ctySel.hidden = scope !== "country"; v.ctySel.setAttribute("aria-label", t("scopeCountry"));
+  v.range.max = String(maxR()); if (v.r > maxR()) { v.r = maxR(); v.range.value = String(v.r); }
+  v.range.hidden = scope !== "near"; v.name.parentElement.hidden = scope !== "near";
   const msg = { wait: t("mapLocating"), denied: t("mapDenied"), unavailable: secureOk() ? t("mapNoGps") : t("mapNeedHttps") }[gps];
   v.note.hidden = !msg; v.note.textContent = msg || "";
   if (gps === "denied" || gps === "unavailable") {
@@ -223,7 +265,18 @@ function onFix(p) {
   pos = { lat: p.coords.latitude, lng: p.coords.longitude };
   if (gps !== "ok") setState("ok");
   views.forEach((v) => draw(v, false));   // instant refit: tiles for the new zoom load straight away
+  findMyCountry();
   report(false);
+}
+// My own country (from my position): sent with my presence so people elsewhere can find me by country; also the default for "Country".
+function findMyCountry() {
+  if (!pos || (myPlaceAt && L.latLng(pos.lat, pos.lng).distanceTo(myPlaceAt) < 2000)) return;
+  myPlaceAt = L.latLng(pos.lat, pos.lng);
+  lookup(pos.lat, pos.lng).then((pl) => {
+    if (!pl || !pl.cc) { myPlaceAt = null; return; }
+    const first = !myCc; myCc = pl.cc; if (first && !pickedCc) pickedCc = myCc;
+    views.forEach(labels); report(true);
+  });
 }
 function onFail(e) { setState(e.code === 1 ? "denied" : "unavailable"); }
 function begin() {
@@ -249,3 +302,4 @@ export function startMaps() {
 }
 // (for tests and for the account panel) the latest known position
 export const lastPosition = () => pos;
+export const myCountry = () => myCc;

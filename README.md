@@ -21,16 +21,17 @@ You are the dot in the middle of the map (blue / red); others show only as **app
 the helper gets a route and the poster follows the helper's live position, only between the two of them. When the work is
 done the poster presses **Completed** and both people rate each other, building an average rating and "jobs done" count.
 
-Highlights: live updates on all devices · 300 m–3 km search radius · job photos · password recovery codes ·
+Highlights: live updates on all devices · search radius (300 m–15 km in Nepal, 300 m–5 km elsewhere) · find people by country or worldwide · per-country phone numbers · job photos · password recovery codes ·
 full Nepali interface · privacy by design (approximate locations) · single-file JSON database.
 
 ## Set-up and run
-Requires **Node.js 22.5+**. No `npm install` needed (no runtime dependencies).
+Requires **Node.js 22.5+**. One runtime dependency (`libphonenumber-js`, per-country phone number rules), installed with `npm install`.
 
 ```bash
 git clone https://github.com/cwouds1/ISTS_Catalyst_hackathon.git
 cd ISTS_Catalyst_hackathon
 cp .env.example .env      # optional
+npm install
 npm start
 ```
 

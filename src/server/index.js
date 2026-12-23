@@ -6,6 +6,7 @@ import * as auth from "./auth.js";
 import { db, dataDir } from "./db.js";
 import * as jobs from "./jobs.js";
 import * as presence from "./presence.js";
+import { COUNTRIES } from "./phone.js";
 import { addClient } from "./events.js";
 import https from "node:https";
 import os from "node:os";
@@ -41,6 +42,7 @@ const limited = (ip, max) => { const k = ip + max, t = Date.now(), a = (hits.get
 async function api(req, res, path) {
   const isAuth = /^\/api\/(signup|login|forgot|logout)$/.test(path);
   if (req.method === "POST" && limited(req.socket.remoteAddress, isAuth ? 20 : 240)) throw new auth.HttpError(429, "Too many requests. Try again in a minute.", "rate_limited");
+  if (req.method === "GET" && path === "/api/countries") return json(res, 200, { countries: COUNTRIES });   // calling code + example mobile number per country, for the sign-up form
   if (req.method === "GET" && path === "/api/me") {
     const u = auth.userFromToken(cookieToken(req));
     return u ? json(res, 200, { user: u }) : json(res, 401, { error: "Not logged in" });
@@ -119,7 +121,7 @@ async function api(req, res, path) {
     const secs = auth.setKeep(tok, b.keep === true);
     setCookie(res, tok, b.keep === true ? secs : undefined); return json(res, 200, { ok: true });
   }
-  if (path === "/api/signup") { const { token, recoveryCodes } = auth.signup(b); setCookie(res, token); return json(res, 200, { ok: true, recoveryCodes }); }
+  if (path === "/api/signup") { await auth.checkEmailDomain(b.email); const { token, recoveryCodes } = auth.signup(b); setCookie(res, token); return json(res, 200, { ok: true, recoveryCodes }); }
   if (path === "/api/forgot") { const { token, recoveryCodes } = auth.resetPassword(b); setCookie(res, token); return json(res, 200, { ok: true, recoveryCodes }); }
   if (path === "/api/login") { const { token } = auth.login(b); setCookie(res, token); return json(res, 200, { ok: true }); }
   if (path === "/api/logout") { const lu = auth.userFromToken(cookieToken(req)); if (lu) presence.clearPresence(lu.id); auth.logout(cookieToken(req)); setCookie(res, "", 0); return json(res, 200, { ok: true }); }
@@ -131,7 +133,8 @@ const handler = async (req, res) => {
   try {
     // Phones only allow location/camera/microphone on https:// pages: send any non-localhost visitor on plain http to https.
     const hostName = (req.headers.host || "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
-    if (httpsPort && !req.socket.encrypted && hostName && !["localhost", "127.0.0.1", "::1"].includes(hostName)) {
+    const viaHttpsProxy = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";   // e.g. a Cloudflare tunnel already serves https
+    if (httpsPort && !req.socket.encrypted && !viaHttpsProxy && hostName && !["localhost", "127.0.0.1", "::1"].includes(hostName)) {
       res.writeHead(307, { Location: `https://${hostName.includes(":") ? `[${hostName}]` : hostName}:${httpsPort}${req.url}` });
       return res.end();
     }

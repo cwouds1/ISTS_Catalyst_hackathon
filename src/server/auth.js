@@ -1,6 +1,8 @@
 import { randomBytes, randomInt, scryptSync, createHash, timingSafeEqual } from "node:crypto";
 import { db, dataDir } from "./db.js";
 import { unlinkSync } from "node:fs";
+import dns from "node:dns/promises";
+import { normalizePhone, knownCountry } from "./phone.js";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,11 +13,18 @@ const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), 
 
 export class HttpError extends Error { constructor(status, msg, code, extra = {}) { super(msg); this.status = status; this.extra = { code, ...extra }; } }
 
-export function normalizePhone(v) {
-  const d = String(v || "").replace(/[\s-]/g, "").replace(/^\+?977/, "");
-  return /^9[78]\d{8}$/.test(d) ? "+977" + d : null;
+const validEmail = (v) => /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v) && v.length <= 254 && !v.includes("..");
+// The email's domain must really exist and be able to receive mail (it has MX or address records). If DNS itself can't be reached, don't block sign-up.
+export async function checkEmailDomain(email) {
+  const domain = String(email || "").trim().toLowerCase().split("@")[1];
+  if (!validEmail(String(email || "").trim().toLowerCase()) || !domain) throw new HttpError(400, "Enter a valid email address.", "invalid_email");
+  const gone = (e) => e && (e.code === "ENOTFOUND" || e.code === "ENODATA" || e.code === "NXDOMAIN");
+  const within = (p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error("dns timeout"), { code: "ETIMEOUT" })), 4000))]);
+  try { if ((await within(dns.resolveMx(domain))).length) return; } catch (e) { if (!gone(e)) return; }
+  try { await within(dns.resolve4(domain)); return; } catch (e) { if (!gone(e)) return; }
+  try { await within(dns.resolve6(domain)); return; } catch (e) { if (!gone(e)) return; }
+  throw new HttpError(400, "Enter a valid email address.", "invalid_email");
 }
-const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254;
 
 function hashPassword(pw) { const s = randomBytes(16).toString("hex"); return s + ":" + scryptSync(pw, s, 64).toString("hex"); }
 // Recovery codes: 5 codes of 5 characters (e.g. ABCD1). Any ONE resets the password; a reset issues a fresh set of 5.
@@ -66,19 +75,21 @@ export function acceptTerms(userId, { accept, over16 }) {
   db.prepare("UPDATE users SET terms_accepted_at=datetime('now') WHERE id=?").run(userId);
 }
 
-export function signup({ name, email, phone, password, language, dateOfBirth }) {
+export function signup({ name, email, phone, country, password, language, dateOfBirth }) {
   name = String(name || "").trim(); email = String(email || "").trim().toLowerCase();
-  const p = normalizePhone(phone);
+  if (!knownCountry(country)) throw new HttpError(400, "Choose your country.", "invalid_country");
+  country = country.toLowerCase();
+  const p = normalizePhone(country, phone);
   if (name.length < 2 || name.length > 60) throw new HttpError(400, "Enter your name.", "invalid_name");
   if (!validEmail(email)) throw new HttpError(400, "Enter a valid email address.", "invalid_email");
-  if (!p) throw new HttpError(400, "Enter a valid Nepal mobile number.", "invalid_phone");
+  if (!p) throw new HttpError(400, "Enter a valid mobile number for your country.", "invalid_phone");
   if (typeof password !== "string" || password.length < 8 || password.length > 200) throw new HttpError(400, "Password must be at least 8 characters.", "weak_password");
   const dob = checkDob(dateOfBirth);
   if (process.env.TEST_MODE === "1") replaceExisting(email, p);   // test only: re-registering replaces the old account
   if (db.prepare("SELECT 1 FROM users WHERE email=?").get(email)) throw new HttpError(409, "An account with this email already exists.", "email_taken");
   if (db.prepare("SELECT 1 FROM users WHERE phone=?").get(p)) throw new HttpError(409, "This phone number is already registered.", "phone_taken");
   const recoveryCodes = newRecoveryCodes();
-  const r = db.prepare("INSERT INTO users(email,password_hash,display_name,phone,language,recovery_hash,date_of_birth) VALUES(?,?,?,?,?,?,?)").run(email, hashPassword(password), name, p, language === "ne" ? "ne" : "en", hashCodes(recoveryCodes), dob);
+  const r = db.prepare("INSERT INTO users(email,password_hash,display_name,phone,country_code,language,recovery_hash,date_of_birth) VALUES(?,?,?,?,?,?,?,?)").run(email, hashPassword(password), name, p, country, language === "ne" ? "ne" : "en", hashCodes(recoveryCodes), dob);
   return { ...newSession(Number(r.lastInsertRowid)), recoveryCodes };
 }
 
